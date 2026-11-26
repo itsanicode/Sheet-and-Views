@@ -54,6 +54,17 @@ sheet are flagged.
 Each successfully applied batch is a single Revit undo step. If a row fails
 during a write, Revit rolls back the batch.
 
+BULK RENAME
+Open Add-Ins > Area Batch > Bulk Rename. Choose Sheets or Views, use the
+filter to find items, and select rows with Ctrl or Shift. Fill in Prefix,
+Suffix, or Replace and With, then click Preview and Apply. Replace matches
+case-sensitive literal text before the prefix and suffix are added. An empty
+With field deletes the matched text. Clear resets the four edit fields.
+
+The command renames sheet names and printable project views. Sheet numbers
+are preserved. Renamed plans keep Title on Sheet in sync. Review duplicate
+view names and invalid names in the preview before applying.
+
 ALIGN VIEWPORTS TO GUIDE GRID
 1. Open the sheet (for example, M-102C) and choose Add-Ins > Area Batch >
    Align to Guide Grid.

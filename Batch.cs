@@ -25,7 +25,8 @@ namespace RevitAreaBatch
         public ElementId ScopeId { get; set; }
         public string Status { get; set; }
         internal string ScopePattern { get; set; }
-        internal ViewPlan View { get; set; }
+        internal ElementId SourceId { get; set; }
+        internal View View { get; set; }
         internal ViewSheet Sheet { get; set; }
         internal bool AlreadyPlaced { get; set; }
         internal bool NeedsTitleUpdate { get; set; }
@@ -84,6 +85,7 @@ namespace RevitAreaBatch
         private readonly Document document;
         internal List<ViewPlan> Plans { get; }
         internal List<ViewSheet> Sheets { get; }
+        internal IEnumerable<View> RenamableViews => allViews.Where(v => !(v is ViewSheet) && !v.IsTemplate && v.CanBePrinted);
         internal List<ScopeChoice> Scopes { get; }
         private readonly List<View> allViews;
         private readonly ILookup<string, ViewPlan> plansByName;
@@ -117,9 +119,9 @@ namespace RevitAreaBatch
                 {
                     row.Existing = row.Existing?.Trim();
                     if (operation == Operation.RenameViews)
-                        row.View = FindPlan(row.Existing);
+                        row.View = row.SourceId == null ? FindPlan(row.Existing) : document.GetElement(row.SourceId) as View;
                     else
-                        row.Sheet = FindSheet(row.Existing);
+                        row.Sheet = row.SourceId == null ? FindSheet(row.Existing) : document.GetElement(row.SourceId) as ViewSheet;
                 }
             }
             var renamedViews = new HashSet<ElementId>(rows.Where(r => operation == Operation.RenameViews && r.View != null).Select(r => r.View.Id));
@@ -169,9 +171,11 @@ namespace RevitAreaBatch
                 else if (operation == Operation.CreateSheets && !sourceSheet.CanBeDuplicated(sheetOption))
                     issue = "Revit cannot duplicate the source sheet in this mode.";
                 else if (operation == Operation.RenameViews && row.View == null)
-                    issue = "Existing plan not found or ambiguous.";
+                    issue = "Existing view not found or ambiguous.";
                 else if (operation == Operation.RenameSheets && (row.Sheet == null || row.Sheet.IsPlaceholder))
                     issue = "Existing project sheet not found or ambiguous.";
+                else if (operation == Operation.RenameViews && !NamingUtils.IsValidName(row.ViewName))
+                    issue = "The new view name contains characters Revit prohibits.";
                 else if (views && !viewNames.Add(row.ViewName))
                     issue = "View name already in use.";
                 else if (sheets && !sheetNumbers.Add(row.SheetNumber))
@@ -198,7 +202,8 @@ namespace RevitAreaBatch
                         issue = "Revit cannot place this plan on the target sheet.";
                 }
 
-                if (issue == null && (operation == Operation.PlaceViews || operation == Operation.RenameViews))
+                if (issue == null && row.View is ViewPlan &&
+                    (operation == Operation.PlaceViews || operation == Operation.RenameViews))
                 {
                     string title = operation == Operation.PlaceViews ? row.View.Name : row.ViewName;
                     var parameter = row.View.get_Parameter(BuiltInParameter.VIEW_DESCRIPTION);
@@ -297,7 +302,8 @@ namespace RevitAreaBatch
                             case Operation.RenameViews:
                                 if (row.View.Name != row.ViewName)
                                     row.View.Name = row.ViewName;
-                                MatchTitleToName(row.View);
+                                if (row.View is ViewPlan renamedPlan)
+                                    MatchTitleToName(renamedPlan);
                                 break;
                             case Operation.RenameSheets:
                                 if (row.Sheet.SheetNumber != row.SheetNumber)
@@ -315,14 +321,15 @@ namespace RevitAreaBatch
                 {
                     if (transaction.GetStatus() == TransactionStatus.Started)
                         transaction.RollBack();
-                    string prefix = current == null ? "" : $"Area {current.Area}. ";
+                    string item = current?.Area == null ? current?.Existing : $"Area {current.Area}";
+                    string prefix = string.IsNullOrEmpty(item) ? "" : item + ". ";
                     throw new InvalidOperationException(prefix + exception.Message, exception);
                 }
             }
             return changes.Count;
         }
 
-        private static void MatchTitleToName(ViewPlan plan)
+        private static void MatchTitleToName(View plan)
         {
             var parameter = plan.get_Parameter(BuiltInParameter.VIEW_DESCRIPTION);
             if (parameter?.AsString() == plan.Name)

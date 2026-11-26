@@ -23,6 +23,11 @@ namespace RevitAreaBatch
                 typeof(AlignGuideGrid).FullName));
             SetButtonImages(align, "GuideGrid");
             align.ToolTip = "Align model grid intersections in plan viewports to a guide grid on the active sheet.";
+            var rename = (PushButton)panel.AddItem(new PushButtonData(
+                "BulkRename", "Bulk\nRename", Assembly.GetExecutingAssembly().Location,
+                typeof(OpenBulkRename).FullName));
+            SetButtonImages(rename, "AreaBatch");
+            rename.ToolTip = "Add prefixes or suffixes and replace text in selected sheet or view names.";
             return Result.Succeeded;
         }
 
