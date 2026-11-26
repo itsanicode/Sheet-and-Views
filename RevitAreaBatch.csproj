@@ -13,6 +13,7 @@
     <ApiVersion Condition="'$(RevitYear)' == '2026'">2026.0.4</ApiVersion>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="Assets/*.png" />
     <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(ApiVersion)" IncludeAssets="compile" PrivateAssets="all" />
     <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(ApiVersion)" IncludeAssets="compile" PrivateAssets="all" />
   </ItemGroup>

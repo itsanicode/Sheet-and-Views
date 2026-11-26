@@ -9,11 +9,14 @@ VIAddVersionKey /LANG=1033 "ProductName" "Area Batch for Revit"
 VIAddVersionKey /LANG=1033 "FileDescription" "Area Batch for Revit Installer"
 VIAddVersionKey /LANG=1033 "FileVersion" "1.0.0"
 VIAddVersionKey /LANG=1033 "ProductVersion" "1.0.0"
-VIAddVersionKey /LANG=1033 "LegalCopyright" "Area Batch"
+VIAddVersionKey /LANG=1033 "LegalCopyright" "Aniket Kesari"
+VIAddVersionKey /LANG=1033 "Comments" "-By Aniket Kesari"
 
 !include "MUI2.nsh"
+!define MUI_ICON "Assets/AreaBatch.ico"
+!define MUI_UNICON "Assets/AreaBatch.ico"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TEXT "Close Revit before installing. Setup adds Area Batch to Revit 2024, 2025 and 2026 for your Windows account.$\r$\n$\r$\nSelect Install to continue."
+!define MUI_WELCOMEPAGE_TEXT "-By Aniket Kesari$\r$\n$\r$\nClose Revit before installing. Setup adds Area Batch to Revit 2024, 2025 and 2026 for your Windows account.$\r$\n$\r$\nSelect Install to continue."
 !define MUI_WELCOMEPAGE_TITLE "Install Area Batch for Revit"
 !define MUI_FINISHPAGE_NOAUTOCLOSE
 !define MUI_FINISHPAGE_TEXT "Open a Revit project and select Add-Ins → Area Batch."

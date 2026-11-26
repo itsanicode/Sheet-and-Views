@@ -1,6 +1,7 @@
 using System;
 using System.Reflection;
 using System.Windows.Interop;
+using System.Windows.Media.Imaging;
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
@@ -15,12 +16,29 @@ namespace RevitAreaBatch
             var button = (PushButton)panel.AddItem(new PushButtonData(
                 "AreaBatch", "Area\nBatch", Assembly.GetExecutingAssembly().Location,
                 typeof(OpenAreaBatch).FullName));
+            SetButtonImages(button, "AreaBatch");
             button.ToolTip = "Create, rename, and place area plans and sheets in batches.";
             var align = (PushButton)panel.AddItem(new PushButtonData(
                 "AlignGuideGrid", "Align to\nGuide Grid", Assembly.GetExecutingAssembly().Location,
                 typeof(AlignGuideGrid).FullName));
+            SetButtonImages(align, "GuideGrid");
             align.ToolTip = "Align model grid intersections in plan viewports to a guide grid on the active sheet.";
             return Result.Succeeded;
+        }
+
+        private static void SetButtonImages(PushButton button, string mark)
+        {
+            button.Image = LoadIcon(mark, 16);
+            button.LargeImage = LoadIcon(mark, 32);
+        }
+
+        private static BitmapImage LoadIcon(string mark, int size)
+        {
+            var image = new BitmapImage(new Uri(
+                $"pack://application:,,,/RevitAreaBatch;component/Assets/{mark}{size}.png",
+                UriKind.Absolute));
+            image.Freeze();
+            return image;
         }
 
         public Result OnShutdown(UIControlledApplication application) => Result.Succeeded;

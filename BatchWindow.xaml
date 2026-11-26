@@ -1,7 +1,7 @@
 <Window x:Class="RevitAreaBatch.BatchWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Area Batch" Width="1050" Height="750" MinWidth="760" MinHeight="620"
+        Icon="Assets/AreaBatch32.png" Title="Area Batch" Width="1050" Height="750" MinWidth="760" MinHeight="620"
         MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         FontFamily="Segoe UI" FontSize="13" Background="#F3F6FA" Foreground="#17263C">
@@ -34,7 +34,11 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,14">
-            <TextBlock Text="Area Batch" FontSize="26" FontWeight="SemiBold" DockPanel.Dock="Left"/>
+            <Image Source="Assets/AreaBatch64.png" Width="42" Height="42" Margin="0,0,10,0" DockPanel.Dock="Left"/>
+            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                <TextBlock Text="Area Batch" FontSize="26" FontWeight="SemiBold"/>
+                <TextBlock Text="-By Aniket Kesari" Foreground="#425873"/>
+            </StackPanel>
             <TextBlock x:Name="RevitYear" Foreground="#425873" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         </DockPanel>
         <Border Grid.Row="1" Background="White" BorderBrush="#CDD7E4" BorderThickness="1"
