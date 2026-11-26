@@ -323,7 +323,7 @@ namespace RevitAreaBatch
                     Selected<ViewDuplicateOption>(DuplicateMode), Selected<SheetDuplicateOption>(DuplicateMode), UseSheetCenter ? null : Reference);
                 RefreshProject(plan, sheet);
                 InvalidatePreview();
-                StatusText.Text = count == 0 ? "All matching plans were already on their target sheets." :
+                StatusText.Text = count == 0 ? "All matching plans are already placed and their titles match." :
                     $"Batch complete. {count} of {total} rows applied.";
             }
             catch (Exception exception)

@@ -28,6 +28,7 @@ namespace RevitAreaBatch
         internal ViewPlan View { get; set; }
         internal ViewSheet Sheet { get; set; }
         internal bool AlreadyPlaced { get; set; }
+        internal bool NeedsTitleUpdate { get; set; }
     }
 
     internal static class Naming
@@ -146,6 +147,7 @@ namespace RevitAreaBatch
             {
                 string issue = null;
                 row.AlreadyPlaced = false;
+                row.NeedsTitleUpdate = false;
                 if (operation == Operation.PlaceViews)
                 {
                     row.View = null;
@@ -182,10 +184,10 @@ namespace RevitAreaBatch
                         issue = "Matching plan not found or ambiguous.";
                     else if (row.Sheet == null || row.Sheet.IsPlaceholder)
                         issue = "Matching project sheet not found or ambiguous.";
-                    else if (!useSheetCenter && row.Sheet.Id == sourceSheet?.Id)
-                        issue = "Target is the reference sheet.";
                     else if (placedViews.TryGetValue(row.View.Id, out var destinations) && destinations.Contains(row.Sheet.Id))
                         row.AlreadyPlaced = true;
+                    else if (!useSheetCenter && row.Sheet.Id == sourceSheet?.Id)
+                        issue = "Target is the reference sheet.";
                     else if (destinations != null)
                     {
                         string numbers = string.Join(", ", destinations
@@ -196,7 +198,19 @@ namespace RevitAreaBatch
                         issue = "Revit cannot place this plan on the target sheet.";
                 }
 
-                row.Status = issue ?? (row.AlreadyPlaced ? "Already placed" : "Ready");
+                if (issue == null && (operation == Operation.PlaceViews || operation == Operation.RenameViews))
+                {
+                    string title = operation == Operation.PlaceViews ? row.View.Name : row.ViewName;
+                    var parameter = row.View.get_Parameter(BuiltInParameter.VIEW_DESCRIPTION);
+                    row.NeedsTitleUpdate = parameter?.AsString() != title;
+                    if (row.NeedsTitleUpdate && (parameter == null || parameter.IsReadOnly))
+                        issue = "Title on Sheet is locked or unavailable.";
+                }
+
+                string readyStatus = row.AlreadyPlaced
+                    ? (row.NeedsTitleUpdate ? "Already placed · update title" : "Already placed · title matches")
+                    : "Ready";
+                row.Status = issue ?? readyStatus;
                 valid &= issue == null;
             }
 
@@ -227,7 +241,7 @@ namespace RevitAreaBatch
         internal int Apply(Operation operation, IList<BatchRow> rows, ViewPlan sourceView, ViewSheet sourceSheet,
             ViewDuplicateOption viewOption, SheetDuplicateOption sheetOption, Viewport reference)
         {
-            var changes = rows.Where(r => !r.AlreadyPlaced).ToList();
+            var changes = rows.Where(r => !r.AlreadyPlaced || r.NeedsTitleUpdate).ToList();
             if (changes.Count == 0)
                 return 0;
 
@@ -266,6 +280,7 @@ namespace RevitAreaBatch
                             case Operation.CreateViews:
                                 var plan = (ViewPlan)document.GetElement(sourceView.Duplicate(viewOption));
                                 plan.Name = row.ViewName;
+                                MatchTitleToName(plan);
                                 if (row.ScopeId != null && row.ScopeId != ElementId.InvalidElementId)
                                     SetScope(plan, row.ScopeId);
                                 break;
@@ -275,11 +290,14 @@ namespace RevitAreaBatch
                                 sheet.SheetNumber = row.SheetNumber;
                                 break;
                             case Operation.PlaceViews:
-                                Place(row, reference);
+                                MatchTitleToName(row.View);
+                                if (!row.AlreadyPlaced)
+                                    Place(row, reference);
                                 break;
                             case Operation.RenameViews:
                                 if (row.View.Name != row.ViewName)
                                     row.View.Name = row.ViewName;
+                                MatchTitleToName(row.View);
                                 break;
                             case Operation.RenameSheets:
                                 if (row.Sheet.SheetNumber != row.SheetNumber)
@@ -302,6 +320,15 @@ namespace RevitAreaBatch
                 }
             }
             return changes.Count;
+        }
+
+        private static void MatchTitleToName(ViewPlan plan)
+        {
+            var parameter = plan.get_Parameter(BuiltInParameter.VIEW_DESCRIPTION);
+            if (parameter?.AsString() == plan.Name)
+                return;
+            if (parameter == null || parameter.IsReadOnly || !parameter.Set(plan.Name))
+                throw new InvalidOperationException($"Could not set Title on Sheet for '{plan.Name}'.");
         }
 
         private static void SetScope(ViewPlan plan, ElementId scopeId)

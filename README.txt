@@ -45,8 +45,11 @@ in a target pattern to add a prefix or suffix to the current identifier.
 Double-click an editable preview cell for one-off corrections. Apply checks
 the edited values. Changing the setup fields clears the preview.
 A batch works from one source at a time. Repeat with the next level's sources.
-Existing target names or numbers are flagged during creation. Placement skips
-plans already on the correct sheet and flags plans placed on another sheet.
+Existing target names or numbers are flagged during creation. Creating,
+renaming, or placing a plan sets Title on Sheet to its exact View Name.
+Rerun Match and place plans to update titles for plans already on the
+correct sheets without moving their viewports. Plans placed on another
+sheet are flagged.
 Each successfully applied batch is a single Revit undo step. If a row fails
 during a write, Revit rolls back the batch.
 
