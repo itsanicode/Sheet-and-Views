@@ -106,7 +106,7 @@ namespace RevitAreaBatch
         }
 
         internal bool Validate(Operation operation, IList<BatchRow> rows, ViewPlan sourceView, ViewSheet sourceSheet,
-            ViewDuplicateOption viewOption, SheetDuplicateOption sheetOption)
+            ViewDuplicateOption viewOption, SheetDuplicateOption sheetOption, bool useSheetCenter)
         {
             bool views = operation == Operation.CreateViews || operation == Operation.RenameViews;
             bool sheets = operation == Operation.CreateSheets || operation == Operation.RenameSheets;
@@ -182,12 +182,16 @@ namespace RevitAreaBatch
                         issue = "Matching plan not found or ambiguous.";
                     else if (row.Sheet == null || row.Sheet.IsPlaceholder)
                         issue = "Matching project sheet not found or ambiguous.";
-                    else if (row.Sheet.Id == sourceSheet.Id)
+                    else if (!useSheetCenter && row.Sheet.Id == sourceSheet?.Id)
                         issue = "Target is the reference sheet.";
                     else if (placedViews.TryGetValue(row.View.Id, out var destinations) && destinations.Contains(row.Sheet.Id))
                         row.AlreadyPlaced = true;
-                    else if (placedViews.ContainsKey(row.View.Id))
-                        issue = "Plan is already on another sheet.";
+                    else if (destinations != null)
+                    {
+                        string numbers = string.Join(", ", destinations
+                            .Select(id => ((ViewSheet)document.GetElement(id)).SheetNumber).OrderBy(n => n));
+                        issue = $"Plan is already on sheet {numbers}.";
+                    }
                     else if (!Viewport.CanAddViewToSheet(document, row.Sheet.Id, row.View.Id))
                         issue = "Revit cannot place this plan on the target sheet.";
                 }
@@ -314,8 +318,17 @@ namespace RevitAreaBatch
             if (!Viewport.CanAddViewToSheet(document, row.Sheet.Id, row.View.Id))
                 throw new InvalidOperationException($"Revit cannot place '{row.View.Name}' on {row.Sheet.SheetNumber}.");
 
-            XYZ center = reference.GetBoxCenter();
-            var viewport = Viewport.Create(document, row.Sheet.Id, row.View.Id, center);
+            if (reference == null)
+            {
+                var outline = row.Sheet.Outline;
+                var center = new XYZ((outline.Min.U + outline.Max.U) / 2,
+                                     (outline.Min.V + outline.Max.V) / 2, 0);
+                Viewport.Create(document, row.Sheet.Id, row.View.Id, center);
+                return;
+            }
+
+            XYZ referenceCenter = reference.GetBoxCenter();
+            var viewport = Viewport.Create(document, row.Sheet.Id, row.View.Id, referenceCenter);
             if (viewport.GetTypeId() != reference.GetTypeId())
             {
                 ElementId replacement = viewport.ChangeTypeId(reference.GetTypeId());
@@ -324,7 +337,7 @@ namespace RevitAreaBatch
             }
             viewport.Rotation = reference.Rotation;
             document.Regenerate();
-            viewport.SetBoxCenter(center);
+            viewport.SetBoxCenter(referenceCenter);
         }
 
         private sealed class BatchFailures : IFailuresPreprocessor

@@ -61,6 +61,8 @@
                     <StackPanel x:Name="ViewportPanel" Margin="0,8,0,0">
                         <Label Style="{StaticResource FieldLabel}" Target="{Binding ElementName=SourceViewport}">Reference viewport</Label>
                         <ComboBox x:Name="SourceViewport"/>
+                        <TextBlock x:Name="ViewportHint" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="#425873"/>
+                        <CheckBox x:Name="CenterOnSheet" Margin="0,7,0,0" Content="Place at each target sheet center"/>
                     </StackPanel>
                     <StackPanel x:Name="DuplicatePanel" Margin="0,8,0,0">
                         <Label Style="{StaticResource FieldLabel}" Target="{Binding ElementName=DuplicateMode}">Duplication option</Label>

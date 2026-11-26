@@ -19,6 +19,11 @@ M-101 WORKFLOW
    Preview matches such as LEVEL 1 - AREA A to M-101A. Apply places each plan
    at the reference viewport center with the same type and rotation. Different
    crops can change the plan footprint, so review the result on each sheet.
+   If the selected sheet has no viewports, choose the original overall sheet
+   or enable Place at each target sheet center. The sheet-center option uses
+   Revit's default viewport type and rotation. When the selected sheet number
+   already includes an area suffix, use a literal base in the matching field
+   (for example, M-102{Area}) to match M-102A through M-102N.
 
 Open a source view or sheet before opening the command to preselect it.
 If that sheet contains exactly one plan, that plan is selected as well.

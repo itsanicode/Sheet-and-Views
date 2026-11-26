@@ -14,6 +14,7 @@ namespace RevitAreaBatch
         private Batch batch;
         private List<BatchRow> rows;
         private bool refreshing;
+        private string suggestedLevel;
 
         private sealed class Choice<T>
         {
@@ -40,7 +41,9 @@ namespace RevitAreaBatch
             Mode.SelectionChanged += (_, __) => UpdateMode();
             SourcePlan.SelectionChanged += (_, __) => UpdatePlan();
             SourceSheet.SelectionChanged += (_, __) => UpdateSheet();
-            SourceViewport.SelectionChanged += (_, __) => InvalidatePreview();
+            SourceViewport.SelectionChanged += (_, __) => UpdateReference();
+            CenterOnSheet.Checked += (_, __) => UpdatePlacementControls();
+            CenterOnSheet.Unchecked += (_, __) => UpdatePlacementControls();
             DuplicateMode.SelectionChanged += (_, __) => InvalidatePreview();
             foreach (var text in new[] { Areas, LevelText, ExistingPattern, ViewPattern, NumberPattern, NamePattern, ScopePattern })
                 text.TextChanged += (_, __) => InvalidatePreview();
@@ -50,6 +53,7 @@ namespace RevitAreaBatch
         private ViewPlan Plan => Selected<ViewPlan>(SourcePlan);
         private ViewSheet Sheet => Selected<ViewSheet>(SourceSheet);
         private Viewport Reference => Selected<Viewport>(SourceViewport);
+        private bool UseSheetCenter => CenterOnSheet.IsChecked == true;
 
         private static T Selected<T>(ComboBox control) =>
             control.SelectedItem is Choice<T> choice ? choice.Item : default;
@@ -78,8 +82,7 @@ namespace RevitAreaBatch
                     SelectPlanFromSheet();
                 ScopeColumn.ItemsSource = batch.Scopes;
                 FillViewports();
-                if (string.IsNullOrWhiteSpace(LevelText.Text))
-                    LevelText.Text = Plan?.GenLevel?.Name.ToUpperInvariant() ?? "";
+                SuggestLevel(CurrentOperation == Operation.PlaceViews ? ReferencePlan ?? Plan : Plan);
             }
             finally
             {
@@ -91,9 +94,28 @@ namespace RevitAreaBatch
         {
             if (refreshing)
                 return;
-            if (Plan?.GenLevel != null)
-                LevelText.Text = Plan.GenLevel.Name.ToUpperInvariant();
+            if (CurrentOperation == Operation.PlaceViews)
+                FillViewports();
+            SuggestLevel(CurrentOperation == Operation.PlaceViews ? ReferencePlan ?? Plan : Plan);
             InvalidatePreview();
+        }
+
+        private ViewPlan ReferencePlan => Reference == null ? null : document.GetElement(Reference.ViewId) as ViewPlan;
+
+        private void UpdateReference()
+        {
+            if (refreshing)
+                return;
+            SuggestLevel(ReferencePlan ?? Plan);
+            InvalidatePreview();
+        }
+
+        private void SuggestLevel(ViewPlan plan)
+        {
+            string level = plan?.GenLevel?.Name.ToUpperInvariant();
+            if (string.IsNullOrWhiteSpace(LevelText.Text) || LevelText.Text == suggestedLevel)
+                LevelText.Text = level ?? "";
+            suggestedLevel = level;
         }
 
         private void UpdateSheet()
@@ -124,9 +146,44 @@ namespace RevitAreaBatch
                 .Select(id => (Viewport)document.GetElement(id))
                 .Select(v => new Choice<Viewport>(v, document.GetElement(v.ViewId)?.Name ?? v.Id.Value.ToString()))
                 .OrderBy(v => v.Label).ToList();
-            SetupChoices(SourceViewport, choices);
-            SourceViewport.SelectedItem = choices.FirstOrDefault(c => c.Item.Id == previous)
+            var planViewports = choices.Where(c => document.GetElement(c.Item.ViewId) is ViewPlan).Take(2).ToList();
+            var selected = choices.FirstOrDefault(c => c.Item.Id == previous)
+                ?? choices.FirstOrDefault(c => c.Item.ViewId == Plan?.Id)
+                ?? (planViewports.Count == 1 ? planViewports[0] : null)
                 ?? (choices.Count == 1 ? choices[0] : null);
+            bool wasRefreshing = refreshing;
+            refreshing = true;
+            try
+            {
+                SetupChoices(SourceViewport, choices);
+                SourceViewport.SelectedItem = selected;
+            }
+            finally
+            {
+                refreshing = wasRefreshing;
+            }
+            RefreshViewportHint();
+            if (CurrentOperation == Operation.PlaceViews && !refreshing)
+                UpdateReference();
+        }
+
+        private void UpdatePlacementControls()
+        {
+            RefreshViewportHint();
+            InvalidatePreview();
+        }
+
+        private void RefreshViewportHint()
+        {
+            bool hasViewports = SourceViewport.Items.Count > 0;
+            SourceViewport.IsEnabled = hasViewports && !UseSheetCenter;
+            ViewportHint.Text = UseSheetCenter
+                ? "Uses the sheet center and Revit's default viewport type and rotation."
+                : hasViewports ? ""
+                : Sheet == null
+                    ? "Choose a sheet with a placed plan to copy its position."
+                    : "This sheet has no viewports. Choose the original overall sheet or use sheet-center placement.";
+            ViewportHint.Visibility = Visible(!string.IsNullOrEmpty(ViewportHint.Text));
         }
 
         private void UpdateMode()
@@ -137,6 +194,7 @@ namespace RevitAreaBatch
             bool place = mode == Operation.PlaceViews;
             bool renameViews = mode == Operation.RenameViews;
             bool renameSheets = mode == Operation.RenameSheets;
+            SuggestLevel(place ? ReferencePlan ?? Plan : Plan);
             PlanPanel.Visibility = Visible(newViews || place || renameViews);
             SheetPanel.Visibility = Visible(newSheets || place || renameSheets);
             ViewportPanel.Visibility = Visible(place);
@@ -186,10 +244,10 @@ namespace RevitAreaBatch
                 var operation = CurrentOperation;
                 if (operation == Operation.CreateViews && Plan == null)
                     throw new ArgumentException("Select a source plan.");
-                if ((operation == Operation.CreateSheets || operation == Operation.PlaceViews) && Sheet == null)
+                if ((operation == Operation.CreateSheets || (operation == Operation.PlaceViews && !UseSheetCenter)) && Sheet == null)
                     throw new ArgumentException("Select a source or reference sheet.");
-                if (operation == Operation.PlaceViews && Reference == null)
-                    throw new ArgumentException("Select a reference viewport. The reference sheet must contain a viewport.");
+                if (operation == Operation.PlaceViews && !UseSheetCenter && Reference == null)
+                    throw new ArgumentException("Choose a reference viewport on a sheet with a placed view, or use sheet-center placement.");
                 var preview = Naming.ParseAreas(Areas.Text).Select(CreateRow).ToList();
                 rows = preview;
                 ValidateRows();
@@ -240,7 +298,7 @@ namespace RevitAreaBatch
         private bool ValidateRows()
         {
             bool valid = batch.Validate(CurrentOperation, rows, Plan, Sheet, Selected<ViewDuplicateOption>(DuplicateMode),
-                Selected<SheetDuplicateOption>(DuplicateMode));
+                Selected<SheetDuplicateOption>(DuplicateMode), UseSheetCenter);
             PreviewGrid.Items.Refresh();
             StatusText.Text = valid
                 ? $"{rows.Count} rows ready to review. Each batch is a single Revit undo step."
@@ -262,7 +320,7 @@ namespace RevitAreaBatch
                 var sheet = Sheet;
                 int total = rows.Count;
                 int count = batch.Apply(CurrentOperation, rows, plan, sheet,
-                    Selected<ViewDuplicateOption>(DuplicateMode), Selected<SheetDuplicateOption>(DuplicateMode), Reference);
+                    Selected<ViewDuplicateOption>(DuplicateMode), Selected<SheetDuplicateOption>(DuplicateMode), UseSheetCenter ? null : Reference);
                 RefreshProject(plan, sheet);
                 InvalidatePreview();
                 StatusText.Text = count == 0 ? "All matching plans were already on their target sheets." :
