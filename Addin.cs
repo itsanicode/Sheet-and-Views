@@ -42,7 +42,7 @@ namespace RevitAreaBatch
                 "ScopeRegions", "Scope Box\nRegions", Assembly.GetExecutingAssembly().Location,
                 typeof(OpenScopeRegions).FullName));
             SetButtonImages(scopeRegions, "AreaBatch");
-            scopeRegions.ToolTip = "Create labeled filled regions from existing scope boxes on the active plan.";
+            scopeRegions.ToolTip = "Create labeled filled regions from existing scope boxes in a selected target plan.";
             return Result.Succeeded;
         }
 

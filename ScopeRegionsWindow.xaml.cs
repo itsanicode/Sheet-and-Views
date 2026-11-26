@@ -17,14 +17,13 @@ namespace RevitAreaBatch
         public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
         {
             var active = data.Application.ActiveUIDocument;
-            if (active?.ActiveView is not ViewPlan target || target.IsTemplate || target.GenLevel == null ||
-                active.Document.IsFamilyDocument || active.Document.IsReadOnly)
+            if (active == null || active.Document.IsFamilyDocument || active.Document.IsReadOnly)
             {
-                TaskDialog.Show("Scope Boxes to Filled Regions", "Open the editable overall plan that will receive the filled regions.");
+                TaskDialog.Show("Scope Boxes to Filled Regions", "Open an editable Revit project.");
                 return Result.Cancelled;
             }
 
-            var window = new ScopeRegionsWindow(target);
+            var window = new ScopeRegionsWindow(active.Document, active.ActiveView?.Id);
             new WindowInteropHelper(window) { Owner = data.Application.MainWindowHandle };
             window.ShowDialog();
             return Result.Succeeded;
@@ -39,17 +38,14 @@ namespace RevitAreaBatch
             public string Label => Element.Name;
         }
 
-        private readonly ViewPlan target;
         private readonly Document document;
         private readonly ElementId textType;
         private List<ScopeRegionGeometry.Footprint> pending;
 
-        internal ScopeRegionsWindow(ViewPlan target)
+        internal ScopeRegionsWindow(Document document, ElementId activeView)
         {
             InitializeComponent();
-            this.target = target;
-            document = target.Document;
-            TargetLabel.Text = "Target plan · " + target.Name;
+            this.document = document;
             textType = document.GetDefaultElementTypeId(ElementTypeGroup.TextNoteType);
             var sourceViews = new FilteredElementCollector(document).OfClass(typeof(View)).Cast<View>()
                 .Where(view => !view.IsTemplate && (view is ViewPlan || view is View3D) &&
@@ -59,6 +55,14 @@ namespace RevitAreaBatch
             SourcePlan.ItemsSource = sourceViews;
             SourcePlan.SelectedItem = sourceViews.FirstOrDefault(view =>
                 string.Equals(view.Label, "Project Setup-01", StringComparison.OrdinalIgnoreCase));
+            var targetPlans = sourceViews.Select(view => view.Element).OfType<ViewPlan>()
+                .Where(plan => plan.GenLevel != null)
+                .Select(plan => new Choice<ViewPlan> { Element = plan }).ToList();
+            TargetPlan.ItemsSource = targetPlans;
+            var sourceId = (SourcePlan.SelectedItem as Choice<View>)?.Element.Id;
+            if (activeView != sourceId)
+                TargetPlan.SelectedItem = targetPlans.FirstOrDefault(plan => plan.Element.Id == activeView);
+
             var types = new FilteredElementCollector(document).OfClass(typeof(FilledRegionType)).Cast<FilledRegionType>()
                 .Select(type => new Choice<FilledRegionType> { Element = type }).OrderBy(type => type.Label).ToList();
             RegionType.ItemsSource = types;
@@ -67,6 +71,7 @@ namespace RevitAreaBatch
 
             SourcePlan.SelectionChanged += (_, __) => LoadBoxes();
             RegionType.SelectionChanged += (_, __) => InvalidatePreview();
+            TargetPlan.SelectionChanged += (_, __) => InvalidatePreview();
             Boxes.SelectionChanged += (_, __) => InvalidatePreview();
             LoadBoxes();
         }
@@ -108,7 +113,7 @@ namespace RevitAreaBatch
             ApplyButton.IsEnabled = false;
             foreach (var row in Boxes.Items.OfType<ScopeRegionGeometry.BoxRow>())
                 row.Status = "";
-            StatusText.Text = "Select a source view, a Filled Region type, and scope boxes.";
+            StatusText.Text = "Select a source view, a target plan, a Filled Region type, and scope boxes.";
         }
 
         private void SelectAllClick(object sender, RoutedEventArgs args) => Boxes.SelectAll();
@@ -118,7 +123,8 @@ namespace RevitAreaBatch
             if (!Boxes.CommitEdit(DataGridEditingUnit.Cell, true) || !Boxes.CommitEdit(DataGridEditingUnit.Row, true))
                 return;
             InvalidatePreview();
-            if (RegionType.SelectedItem == null || Boxes.SelectedItems.Count == 0)
+            if (TargetPlan.SelectedItem is not Choice<ViewPlan> targetChoice || RegionType.SelectedItem == null ||
+                Boxes.SelectedItems.Count == 0)
                 return;
             if (document.GetElement(textType) is not TextNoteType)
             {
@@ -126,6 +132,7 @@ namespace RevitAreaBatch
                 return;
             }
 
+            var target = targetChoice.Element;
             try
             {
                 var existing = ScopeRegionGeometry.ExistingBoxes(target);
@@ -153,7 +160,7 @@ namespace RevitAreaBatch
 
                 pending = ready;
                 ApplyButton.IsEnabled = ready.Count > 0;
-                StatusText.Text = $"{ready.Count} of {candidates.Count} selected scope boxes ready.";
+                StatusText.Text = $"{ready.Count} of {candidates.Count} selected scope boxes ready for '{target.Name}'.";
             }
             catch (Exception error)
             {
@@ -163,12 +170,13 @@ namespace RevitAreaBatch
 
         private void ApplyClick(object sender, RoutedEventArgs args)
         {
-            if (pending == null || RegionType.SelectedItem is not Choice<FilledRegionType> type)
+            if (pending == null || RegionType.SelectedItem is not Choice<FilledRegionType> type ||
+                TargetPlan.SelectedItem is not Choice<ViewPlan> target)
                 return;
             try
             {
-                int count = ScopeRegionGeometry.Create(target, type.Element.Id, textType, pending);
-                MessageBox.Show(this, $"Created {count} labeled filled region(s).", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                int count = ScopeRegionGeometry.Create(target.Element, type.Element.Id, textType, pending);
+                MessageBox.Show(this, $"Created {count} labeled filled region(s) in '{target.Label}'.", Title, MessageBoxButton.OK, MessageBoxImage.Information);
                 Close();
             }
             catch (Exception error)

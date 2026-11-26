@@ -131,8 +131,8 @@ title, the command only brings target titles inside the sheet. An oversized
 title is flagged in the preview.
 
 SCOPE BOXES TO FILLED REGIONS
-Open the overall plan and choose Add-Ins > Area Batch > Scope Box Regions.
-Choose the setup source view and an existing Filled Region type. The tool
+Choose Add-Ins > Area Batch > Scope Box Regions. Choose the setup source
+view, the target plan, and an existing Filled Region type. The tool
 preselects Project Setup-01 if it exists. Select scope boxes, edit the
 labels if needed, and click Preview and Apply. Single-letter box names
 default to AREA A, AREA B, and so on. Labels use the default project text

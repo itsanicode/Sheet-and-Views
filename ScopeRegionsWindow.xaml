@@ -16,12 +16,15 @@
         <StackPanel Margin="0,0,0,10">
             <TextBlock Text="Scope Boxes to Filled Regions" FontSize="24" FontWeight="SemiBold"/>
             <TextBlock Text="-By Aniket Kesari" Foreground="#425873"/>
-            <TextBlock x:Name="TargetLabel" Margin="0,6,0,0" FontWeight="SemiBold" TextWrapping="Wrap"/>
         </StackPanel>
-        <UniformGrid Grid.Row="1" Columns="2" Margin="0,0,0,10">
+        <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,10">
             <StackPanel Margin="0,0,10,0">
                 <Label Target="{Binding ElementName=SourcePlan}" Padding="0,0,0,4">Scope box source view</Label>
                 <ComboBox x:Name="SourcePlan" Padding="5,4" DisplayMemberPath="Label" TextSearch.TextPath="Label"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,10,0">
+                <Label Target="{Binding ElementName=TargetPlan}" Padding="0,0,0,4">Target plan</Label>
+                <ComboBox x:Name="TargetPlan" Padding="5,4" DisplayMemberPath="Label" TextSearch.TextPath="Label"/>
             </StackPanel>
             <StackPanel>
                 <Label Target="{Binding ElementName=RegionType}" Padding="0,0,0,4">Filled Region type</Label>
@@ -29,7 +32,7 @@
             </StackPanel>
         </UniformGrid>
         <TextBlock Grid.Row="2" Margin="0,0,0,6" TextWrapping="Wrap" Foreground="#425873"
-                   Text="Use Ctrl or Shift to select multiple scope boxes. Double-click a Label cell to edit it."/>
+                   Text="Regions use the scope boxes’ model coordinates in the target plan. Ctrl or Shift selects multiple boxes. Double-click a label to edit it."/>
         <DataGrid x:Name="Boxes" Grid.Row="3" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
                   SelectionMode="Extended" SelectionUnit="FullRow" RowHeaderWidth="0"
                   AlternatingRowBackground="#F3F6FA" AutomationProperties.Name="Scope box preview">
