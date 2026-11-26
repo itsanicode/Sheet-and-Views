@@ -38,6 +38,11 @@ namespace RevitAreaBatch
                 typeof(OpenCleanupPlanSheets).FullName));
             SetButtonImages(cleanup, "AreaBatch");
             cleanup.ToolTip = "Shorten view-specific grid ends and align plan crops to a corrected sheet.";
+            var scopeRegions = (PushButton)panel.AddItem(new PushButtonData(
+                "ScopeRegions", "Scope Box\nRegions", Assembly.GetExecutingAssembly().Location,
+                typeof(OpenScopeRegions).FullName));
+            SetButtonImages(scopeRegions, "AreaBatch");
+            scopeRegions.ToolTip = "Create labeled filled regions from existing scope boxes on the active plan.";
             return Result.Succeeded;
         }
 

@@ -116,6 +116,19 @@ Use active rectangular crops, matching scales and rotations, and unpinned
 target viewports. Use a sample with the same title block layout as the
 targets. Apply updates ready rows in one Revit undo step.
 
+SCOPE BOXES TO FILLED REGIONS
+Open the overall plan and choose Add-Ins > Area Batch > Scope Box Regions.
+Choose the setup source view and an existing Filled Region type. The tool
+preselects Project Setup-01 if it exists. Select scope boxes, edit the
+labels if needed, and click Preview and Apply. Single-letter box names
+default to AREA A, AREA B, and so on. Labels use the default project text
+type and sit at the center of each footprint.
+
+The command uses model coordinates to preserve scope box location, size,
+and rotation. It flags boxes whose geometry cannot be read as a rectangle.
+Generated regions and labels are view-specific annotations. Reruns skip a
+box if either generated annotation already exists on the target plan.
+
 BUILD FROM SOURCE
 Requires the .NET 8 SDK and NSIS 3 with Unicode support. From this folder:
 
