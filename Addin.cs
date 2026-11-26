@@ -33,6 +33,11 @@ namespace RevitAreaBatch
                 typeof(OpenMatchViewRange).FullName));
             SetButtonImages(matchRange, "AreaBatch");
             matchRange.ToolTip = "Copy a reference plan's view range to selected plans on the same level.";
+            var cleanup = (PushButton)panel.AddItem(new PushButtonData(
+                "CleanupPlanSheets", "Clean Up\nPlan Sheets", Assembly.GetExecutingAssembly().Location,
+                typeof(OpenCleanupPlanSheets).FullName));
+            SetButtonImages(cleanup, "AreaBatch");
+            cleanup.ToolTip = "Shorten view-specific grid ends and align plan crops to a corrected sheet.";
             return Result.Succeeded;
         }
 

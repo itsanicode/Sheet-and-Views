@@ -101,6 +101,21 @@ The preview flags templates that control View Range, ranges Revit rejects,
 and ranges shared between a primary view and its dependent views. These
 targets are skipped so the batch affects only the selected plans.
 
+CLEAN UP PLAN SHEETS
+Correct one sample sheet at the target scale, then open that sheet and
+choose Add-Ins > Area Batch > Clean Up Plan Sheets. Choose the sample
+viewport and select target viewports. Align either the top-left corner or
+the center of their plan crops to the same sheet coordinate as the sample.
+The command keeps each plan's original scale and crop.
+
+Preview reports grid shortening and viewport movement for each selected
+plan. The optional margin is in millimeters on paper, measured along each
+grid beyond the crop. The command only shortens straight host grids whose
+two ends are already set to 2D. It skips linked grids and 3D extents.
+Use active rectangular crops, matching scales and rotations, and unpinned
+target viewports. Use a sample with the same title block layout as the
+targets. Apply updates ready rows in one Revit undo step.
+
 BUILD FROM SOURCE
 Requires the .NET 8 SDK and NSIS 3 with Unicode support. From this folder:
 
