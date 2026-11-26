@@ -61,6 +61,8 @@ namespace RevitAreaBatch
             Reference.SelectionChanged += (_, __) => InvalidatePreview();
             Anchor.SelectionChanged += (_, __) => InvalidatePreview();
             MarginText.TextChanged += (_, __) => InvalidatePreview();
+            HideOutsideAnnotations.Checked += (_, __) => InvalidatePreview();
+            HideOutsideAnnotations.Unchecked += (_, __) => InvalidatePreview();
             Targets.SelectionChanged += (_, __) => InvalidatePreview();
             FilterText.TextChanged += (_, __) =>
             {
@@ -101,7 +103,8 @@ namespace RevitAreaBatch
                 referencePoint = PlanSheetCleanup.CropAnchor(reference, UseCenter);
                 double margin = UnitUtils.ConvertToInternalUnits(mm, UnitTypeId.Millimeters);
                 preview = Targets.SelectedItems.Cast<PlanSheetCleanup.Item>()
-                    .Select(item => PlanSheetCleanup.Preview(item, reference, referencePoint, margin, UseCenter)).ToList();
+                    .Select(item => PlanSheetCleanup.Preview(item, reference, referencePoint, margin, UseCenter,
+                        HideOutsideAnnotations.IsChecked == true)).ToList();
                 int ready = preview.Count(edit => edit.Ready);
                 ApplyButton.IsEnabled = ready > 0;
                 StatusText.Text = $"{ready} of {preview.Count} selected viewports ready. Review the preview before applying.";

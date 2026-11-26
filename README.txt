@@ -116,6 +116,13 @@ Use active rectangular crops, matching scales and rotations, and unpinned
 target viewports. Use a sample with the same title block layout as the
 targets. Apply updates ready rows in one Revit undo step.
 
+Enable Hide annotations completely outside the model crop to include
+view-specific annotations owned by the target or its parent. The preview
+counts annotations to hide. Items touching the crop are preserved. The
+command checks that hiding is local to the target view and rolls back if
+Revit propagates it to the parent or another dependent. Use Reveal Hidden
+Elements to restore an annotation in the target view.
+
 SCOPE BOXES TO FILLED REGIONS
 Open the overall plan and choose Add-Ins > Area Batch > Scope Box Regions.
 Choose the setup source view and an existing Filled Region type. The tool

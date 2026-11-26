@@ -34,11 +34,15 @@
                 <TextBox x:Name="MarginText" Text="0" Padding="5,4"/>
             </StackPanel>
         </UniformGrid>
-        <DockPanel Grid.Row="2" Margin="0,0,0,6">
-            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"
-                       Text="Ctrl or Shift to select multiple viewports."/>
-            <TextBox x:Name="FilterText" Padding="5,4" AutomationProperties.Name="Filter target sheets or plans"/>
-        </DockPanel>
+        <StackPanel Grid.Row="2" Margin="0,0,0,6">
+            <CheckBox x:Name="HideOutsideAnnotations" Margin="0,0,0,7"
+                      Content="Hide annotations completely outside the model crop in each target view"/>
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"
+                           Text="Ctrl or Shift to select multiple viewports."/>
+                <TextBox x:Name="FilterText" Padding="5,4" AutomationProperties.Name="Filter target sheets or plans"/>
+            </DockPanel>
+        </StackPanel>
         <DataGrid x:Name="Targets" Grid.Row="3" AutoGenerateColumns="False" IsReadOnly="True"
                   CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Extended" SelectionUnit="FullRow"
                   RowHeaderWidth="0" AlternatingRowBackground="#F3F6FA" AutomationProperties.Name="Target viewports">
