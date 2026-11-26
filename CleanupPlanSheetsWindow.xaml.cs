@@ -39,6 +39,7 @@ namespace RevitAreaBatch
         private readonly List<PlanSheetCleanup.Item> items;
         private List<PlanSheetCleanup.Edit> preview;
         private XYZ referencePoint;
+        private UV referenceTitle;
 
         internal CleanupPlanSheetsWindow(ViewSheet sheet, ICollection<ElementId> selected)
         {
@@ -63,6 +64,8 @@ namespace RevitAreaBatch
             MarginText.TextChanged += (_, __) => InvalidatePreview();
             HideOutsideAnnotations.Checked += (_, __) => InvalidatePreview();
             HideOutsideAnnotations.Unchecked += (_, __) => InvalidatePreview();
+            FitViewportTitles.Checked += (_, __) => InvalidatePreview();
+            FitViewportTitles.Unchecked += (_, __) => InvalidatePreview();
             Targets.SelectionChanged += (_, __) => InvalidatePreview();
             FilterText.TextChanged += (_, __) =>
             {
@@ -101,10 +104,12 @@ namespace RevitAreaBatch
             try
             {
                 referencePoint = PlanSheetCleanup.CropAnchor(reference, UseCenter);
+                bool fitTitles = FitViewportTitles.IsChecked == true;
+                referenceTitle = fitTitles ? ViewportTitlePlacement.ReferencePosition(reference.Viewport, reference.Sheet) : null;
                 double margin = UnitUtils.ConvertToInternalUnits(mm, UnitTypeId.Millimeters);
                 preview = Targets.SelectedItems.Cast<PlanSheetCleanup.Item>()
                     .Select(item => PlanSheetCleanup.Preview(item, reference, referencePoint, margin, UseCenter,
-                        HideOutsideAnnotations.IsChecked == true)).ToList();
+                        HideOutsideAnnotations.IsChecked == true, fitTitles, referenceTitle)).ToList();
                 int ready = preview.Count(edit => edit.Ready);
                 ApplyButton.IsEnabled = ready > 0;
                 StatusText.Text = $"{ready} of {preview.Count} selected viewports ready. Review the preview before applying.";
@@ -121,7 +126,8 @@ namespace RevitAreaBatch
                 return;
             try
             {
-                int count = PlanSheetCleanup.Apply(document, preview.Where(edit => edit.Ready).ToList(), referencePoint, UseCenter);
+                int count = PlanSheetCleanup.Apply(document, preview.Where(edit => edit.Ready).ToList(), referencePoint, UseCenter,
+                    FitViewportTitles.IsChecked == true, referenceTitle);
                 MessageBox.Show(this, $"Updated {count} plan viewport(s).", Title, MessageBoxButton.OK, MessageBoxImage.Information);
                 Close();
             }

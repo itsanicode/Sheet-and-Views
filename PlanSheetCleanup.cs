@@ -87,7 +87,7 @@ namespace RevitAreaBatch
             };
         }
 
-        internal static Edit Preview(Item item, Item reference, XYZ referencePoint, double margin, bool center, bool hideAnnotations)
+        internal static Edit Preview(Item item, Item reference, XYZ referencePoint, double margin, bool center, bool hideAnnotations, bool fitTitles, UV referenceTitle)
         {
             var edit = new Edit { Item = item };
             try
@@ -131,9 +131,14 @@ namespace RevitAreaBatch
                 if (hideAnnotations)
                     edit.Annotations.AddRange(ExteriorAnnotations(item.Plan, crop));
                 bool move = crop.Anchor(center).DistanceTo(referencePoint) > Tolerance;
-                edit.Ready = edit.Grids.Count > 0 || edit.Annotations.Count > 0 || move;
+                var titleShift = fitTitles ? ViewportTitlePlacement.GetShift(item.Viewport, item.Sheet, referenceTitle) : null;
+                bool moveTitle = titleShift?.GetLength() > Tolerance;
+                edit.Ready = edit.Grids.Count > 0 || edit.Annotations.Count > 0 || move || moveTitle;
                 string result = edit.Ready ? $"{edit.Grids.Count} grids to shorten · {(move ? "move viewport" : "already aligned")}"
                     : "Already fits and aligns";
+                if (fitTitles)
+                    result += titleShift == null ? " · no visible title"
+                        : moveTitle || move || edit.Grids.Count > 0 || edit.Annotations.Count > 0 ? " · fit title" : " · title fits";
                 if (hideAnnotations)
                     result += $" · {edit.Annotations.Count} annotations to hide";
                 item.Status = skipped == 0 ? result : $"{result} · {skipped} grids skipped";
@@ -247,7 +252,8 @@ namespace RevitAreaBatch
             return low <= high;
         }
 
-        internal static int Apply(Document document, List<Edit> edits, XYZ referencePoint, bool center)
+        internal static int Apply(Document document, List<Edit> edits, XYZ referencePoint, bool center,
+            bool fitTitles, UV referenceTitle)
         {
             using (var transaction = new Transaction(document, "Clean Up Plan Sheets"))
             {
@@ -279,6 +285,14 @@ namespace RevitAreaBatch
                     }
 
                     document.Regenerate();
+                    if (fitTitles)
+                    {
+                        foreach (var edit in edits)
+                        {
+                            context = edit.Item.Label + ", viewport title. ";
+                            ViewportTitlePlacement.Apply(edit.Item.Viewport, edit.Item.Sheet, referenceTitle);
+                        }
+                    }
                     foreach (var edit in edits)
                     {
                         context = edit.Item.Label + ". ";

@@ -37,6 +37,8 @@
         <StackPanel Grid.Row="2" Margin="0,0,0,6">
             <CheckBox x:Name="HideOutsideAnnotations" Margin="0,0,0,7"
                       Content="Hide annotations completely outside the model crop in each target view"/>
+            <CheckBox x:Name="FitViewportTitles" Margin="0,0,0,7" IsChecked="True"
+                      Content="Match the sample viewport title and keep it inside the sheet"/>
             <DockPanel>
                 <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"
                            Text="Ctrl or Shift to select multiple viewports."/>

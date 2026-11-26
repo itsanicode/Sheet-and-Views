@@ -123,6 +123,13 @@ command checks that hiding is local to the target view and rolls back if
 Revit propagates it to the parent or another dependent. Use Reveal Hidden
 Elements to restore an annotation in the target view.
 
+Match the sample viewport title and keep it inside the sheet is enabled by
+default. After the plan is moved, the command places each visible title at
+the sample's position relative to the sheet edge and shifts it inward if
+the title would cross the sheet boundary. If the sample has no visible
+title, the command only brings target titles inside the sheet. An oversized
+title is flagged in the preview.
+
 SCOPE BOXES TO FILLED REGIONS
 Open the overall plan and choose Add-Ins > Area Batch > Scope Box Regions.
 Choose the setup source view and an existing Filled Region type. The tool
