@@ -26,6 +26,7 @@ namespace RevitAreaBatch
         public string Status { get; set; }
         internal string ScopePattern { get; set; }
         internal ElementId SourceId { get; set; }
+        internal bool KeepSheetName { get; set; }
         internal View View { get; set; }
         internal ViewSheet Sheet { get; set; }
         internal bool AlreadyPlaced { get; set; }
@@ -162,7 +163,7 @@ namespace RevitAreaBatch
                     issue = "Enter a view name.";
                 else if ((sheets || operation == Operation.PlaceViews) && string.IsNullOrWhiteSpace(row.SheetNumber))
                     issue = "Enter a sheet number.";
-                else if (sheets && string.IsNullOrWhiteSpace(row.SheetName))
+                else if (sheets && !row.KeepSheetName && string.IsNullOrWhiteSpace(row.SheetName))
                     issue = "Enter a sheet name.";
                 else if (operation == Operation.CreateViews && row.ScopeId == null)
                     issue = $"Scope box '{row.ScopePattern}' not found or ambiguous. Select a box or keep the inherited setting.";
@@ -178,6 +179,8 @@ namespace RevitAreaBatch
                     issue = "The new view name contains characters Revit prohibits.";
                 else if (views && !viewNames.Add(row.ViewName))
                     issue = "View name already in use.";
+                else if (row.KeepSheetName && row.SheetNumber.IndexOfAny(new[] { '{', '}', '[', ']', '|', ';', '<', '>', '?', '`', '~' }) >= 0)
+                    issue = "The new sheet number contains characters Revit prohibits.";
                 else if (sheets && !sheetNumbers.Add(row.SheetNumber))
                     issue = "Sheet number already in use.";
                 else if (operation == Operation.PlaceViews)
@@ -308,7 +311,7 @@ namespace RevitAreaBatch
                             case Operation.RenameSheets:
                                 if (row.Sheet.SheetNumber != row.SheetNumber)
                                     row.Sheet.SheetNumber = row.SheetNumber;
-                                if (row.Sheet.Name != row.SheetName)
+                                if (!row.KeepSheetName && row.Sheet.Name != row.SheetName)
                                     row.Sheet.Name = row.SheetName;
                                 break;
                         }

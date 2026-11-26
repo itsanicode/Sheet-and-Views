@@ -27,7 +27,7 @@ namespace RevitAreaBatch
                 "BulkRename", "Bulk\nRename", Assembly.GetExecutingAssembly().Location,
                 typeof(OpenBulkRename).FullName));
             SetButtonImages(rename, "AreaBatch");
-            rename.ToolTip = "Add prefixes or suffixes and replace text in selected sheet or view names.";
+            rename.ToolTip = "Add prefixes or suffixes and replace text in selected sheet names, sheet numbers, or view names.";
             return Result.Succeeded;
         }
 

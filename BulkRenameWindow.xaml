@@ -30,8 +30,9 @@
             <StackPanel Margin="0,0,10,0">
                 <Label Target="{Binding ElementName=Mode}" Padding="0,0,0,4">Rename</Label>
                 <ComboBox x:Name="Mode" Padding="5,4">
-                    <ComboBoxItem Content="Sheets"/>
-                    <ComboBoxItem Content="Views"/>
+                    <ComboBoxItem Content="Sheet names"/>
+                    <ComboBoxItem Content="View names"/>
+                    <ComboBoxItem Content="Sheet numbers"/>
                 </ComboBox>
             </StackPanel>
             <StackPanel Grid.Column="1" Margin="0,0,10,0">
@@ -73,8 +74,8 @@
                 <DataGrid x:Name="Results" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
                           RowHeaderWidth="0" AlternatingRowBackground="#F3F6FA" AutomationProperties.Name="Rename preview">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Current name" Binding="{Binding Current}" Width="*"/>
-                        <DataGridTextColumn Header="New name" Binding="{Binding Proposed}" Width="*"/>
+                        <DataGridTextColumn x:Name="CurrentColumn" Header="Current name" Binding="{Binding Current}" Width="*"/>
+                        <DataGridTextColumn x:Name="ProposedColumn" Header="New name" Binding="{Binding Proposed}" Width="*"/>
                         <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/>
                     </DataGrid.Columns>
                 </DataGrid>

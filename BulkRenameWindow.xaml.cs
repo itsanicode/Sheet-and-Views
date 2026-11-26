@@ -64,10 +64,13 @@ namespace RevitAreaBatch
                 field.TextChanged += (_, __) => InvalidatePreview();
         }
 
-        private Operation CurrentOperation => Mode.SelectedIndex == 0 ? Operation.RenameSheets : Operation.RenameViews;
+        private bool RenumberSheets => Mode.SelectedIndex == 2;
+        private Operation CurrentOperation => Mode.SelectedIndex == 1 ? Operation.RenameViews : Operation.RenameSheets;
 
         private void RefreshItems()
         {
+            CurrentColumn.Header = RenumberSheets ? "Current sheet" : "Current name";
+            ProposedColumn.Header = RenumberSheets ? "New sheet number" : "New name";
             string filter = Search.Text.Trim();
             var items = CurrentOperation == Operation.RenameSheets ? sheets : views;
             ItemsToRename.ItemsSource = items.Where(item => item.Label.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
@@ -79,7 +82,7 @@ namespace RevitAreaBatch
             changes = null;
             Results.ItemsSource = null;
             ApplyButton.IsEnabled = false;
-            StatusText.Text = "Select items and preview the new names.";
+            StatusText.Text = RenumberSheets ? "Select sheets and preview the new numbers." : "Select items and preview the new names.";
         }
 
         private void ClearClick(object sender, RoutedEventArgs args)
@@ -104,18 +107,19 @@ namespace RevitAreaBatch
             var preview = new List<PreviewItem>();
             foreach (RenameItem item in ItemsToRename.SelectedItems)
             {
-                string name = item.View.Name;
+                var sheet = item.View as ViewSheet;
+                string name = RenumberSheets ? sheet.SheetNumber : item.View.Name;
                 string replaced = ReplaceText.Text.Length == 0 ? name : name.Replace(ReplaceText.Text, WithText.Text);
                 string proposed = (PrefixText.Text + replaced + SuffixText.Text).Trim();
                 if (proposed != name)
                 {
-                    var sheet = item.View as ViewSheet;
                     rows.Add(new BatchRow
                     {
                         SourceId = item.View.Id,
                         Existing = item.Label,
-                        SheetNumber = sheet?.SheetNumber,
-                        SheetName = sheet == null ? null : proposed,
+                        SheetNumber = RenumberSheets ? proposed : sheet?.SheetNumber,
+                        SheetName = sheet == null || RenumberSheets ? null : proposed,
+                        KeepSheetName = RenumberSheets,
                         ViewName = sheet == null ? proposed : null
                     });
                 }
@@ -127,14 +131,15 @@ namespace RevitAreaBatch
             Results.ItemsSource = rows.Select(row => new PreviewItem
             {
                 Current = row.Existing,
-                Proposed = row.ViewName ?? row.SheetName,
+                Proposed = RenumberSheets ? row.SheetNumber : row.ViewName ?? row.SheetName,
                 Status = row.Status
             }).Concat(preview).ToList();
             changes = valid ? rows : null;
             ApplyButton.IsEnabled = valid;
-            StatusText.Text = valid ? $"{rows.Count} names ready. Apply uses one Revit undo step."
+            string field = RenumberSheets ? "numbers" : "names";
+            StatusText.Text = valid ? $"{rows.Count} {field} ready. Apply uses one Revit undo step."
                 : rows.Count > 0 ? "Resolve the issues in the Status column."
-                : preview.Count > 0 ? "The selected names would stay the same." : "Select at least one sheet or view.";
+                : preview.Count > 0 ? $"The selected {field} would stay the same." : "Select at least one sheet or view.";
         }
 
         private void ApplyClick(object sender, RoutedEventArgs args)
@@ -144,7 +149,8 @@ namespace RevitAreaBatch
             try
             {
                 int count = batch.Apply(CurrentOperation, changes, null, null, default, default, null);
-                MessageBox.Show(this, $"Renamed {count} item(s).", "Bulk Rename", MessageBoxButton.OK, MessageBoxImage.Information);
+                string summary = RenumberSheets ? $"Renumbered {count} sheet(s)." : $"Renamed {count} item(s).";
+                MessageBox.Show(this, summary, "Bulk Rename", MessageBoxButton.OK, MessageBoxImage.Information);
                 Close();
             }
             catch (Exception error)
