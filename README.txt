@@ -53,6 +53,24 @@ sheet are flagged.
 Each successfully applied batch is a single Revit undo step. If a row fails
 during a write, Revit rolls back the batch.
 
+ALIGN VIEWPORTS TO GUIDE GRID
+1. Open the sheet (for example, M-102C) and choose Add-Ins > Area Batch >
+   Align to Guide Grid.
+2. Select an existing project guide grid and one or more plan viewports.
+   To use a known pair, enter the vertical and horizontal grid names (for
+   example, 10 and A). Blank names use the leftmost vertical and topmost
+   horizontal straight model grids whose intersection falls inside the crop.
+3. Click Align. If Revit does not expose a unique guide-grid crossing, use
+   Revit's intersection snap on the desired crossing. Verify the snap before
+   clicking or press Esc to cancel. If Revit reports that the sheet's guide
+   grid assignment is read-only, assign the grid in the sheet properties.
+   The command moves each selected viewport so its model-grid intersection
+   lands at the same sheet point. This can overlap selected viewports.
+
+The tool supports host grids and visible grids in directly linked models.
+Unpin a viewport before alignment. Split crop regions are unsupported.
+Alignment checks the final sheet-space position and uses one undo step.
+
 BUILD FROM SOURCE
 Requires the .NET 8 SDK and NSIS 3 with Unicode support. From this folder:
 

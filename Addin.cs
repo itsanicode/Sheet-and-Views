@@ -16,6 +16,10 @@ namespace RevitAreaBatch
                 "AreaBatch", "Area\nBatch", Assembly.GetExecutingAssembly().Location,
                 typeof(OpenAreaBatch).FullName));
             button.ToolTip = "Create, rename, and place area plans and sheets in batches.";
+            var align = (PushButton)panel.AddItem(new PushButtonData(
+                "AlignGuideGrid", "Align to\nGuide Grid", Assembly.GetExecutingAssembly().Location,
+                typeof(AlignGuideGrid).FullName));
+            align.ToolTip = "Align model grid intersections in plan viewports to a guide grid on the active sheet.";
             return Result.Succeeded;
         }
 
