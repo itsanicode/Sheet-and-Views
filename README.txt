@@ -1,0 +1,64 @@
+AREA BATCH FOR REVIT
+Revit 2024 / 2025 / 2026 • Windows x64
+
+INSTALL
+Close Revit. Run AreaBatch-Setup.exe and select Install. The installer
+registers all three versions for your Windows account without admin rights.
+Open an editable project and choose Add-Ins > Area Batch. To remove it,
+close Revit and uninstall Area Batch for Revit from Windows Installed apps.
+
+M-101 WORKFLOW
+1. Create plan views. Select the source plan and enter A-N. The default
+   duplication makes independent views without detailing. Confirm Level text
+   shows LEVEL 1 and use {Level} - AREA {Area}. Preview, then Apply batch.
+2. Create sheets. Choose M-101 as the source. Empty sheet copies the source
+   title block. The default number pattern {SheetNumber}{Area} produces
+   M-101A to M-101N. The name pattern {SheetName} AREA {Area} produces
+   OVERALL HVAC PLAN - LEVEL 1 AREA A through AREA N.
+3. Match and place plans. Choose M-101 again and select its reference viewport.
+   Preview matches such as LEVEL 1 - AREA A to M-101A. Apply places each plan
+   at the reference viewport center with the same type and rotation. Different
+   crops can change the plan footprint, so review the result on each sheet.
+
+Open a source view or sheet before opening the command to preselect it.
+If that sheet contains exactly one plan, that plan is selected as well.
+In the source selectors, type the beginning of the plan name or sheet number.
+
+SCOPE BOXES AND DUPLICATION
+Create and size scope boxes in Revit. By default each new view keeps the
+scope-box setting inherited from its source. To assign existing boxes during
+view creation, pick them in the preview rows or enter a name pattern such as
+AREA {Area} when that pattern matches the scope boxes in the project.
+A scope box controlled by a view template can be locked.
+Other plan duplication options are With detailing and Dependent.
+Sheet duplication also offers Sheet with detailing.
+
+RENAME AND REVIEW
+Choose Rename plan views or Rename / renumber sheets. Enter a current plan
+name or sheet number pattern, followed by the target patterns. Use {Current}
+in a target pattern to add a prefix or suffix to the current identifier.
+Double-click an editable preview cell for one-off corrections. Apply checks
+the edited values. Changing the setup fields clears the preview.
+A batch works from one source at a time. Repeat with the next level's sources.
+Existing target names or numbers are flagged during creation. Placement skips
+plans already on the correct sheet and flags plans placed on another sheet.
+Each successfully applied batch is a single Revit undo step. If a row fails
+during a write, Revit rolls back the batch.
+
+BUILD FROM SOURCE
+Requires the .NET 8 SDK and NSIS 3 with Unicode support. From this folder:
+
+  dotnet build -c Release -p:RevitYear=2024
+  dotnet build -c Release -p:RevitYear=2025
+  dotnet build -c Release -p:RevitYear=2026
+  makensis -WX Installer.nsi
+
+The build restores version-specific Revit API reference packages through
+NuGet. No Autodesk binaries are distributed in the installer.
+
+VALIDATION
+All three builds compiled and the installer was packaged. The installer is
+unsigned. Live Revit behavior and Windows installation require verification
+on a Revit workstation. For a smoke test, use a copy of a project and run the
+three batches for A-B. Verify the two names, sheet numbers, title blocks and
+viewport centers. Rerun placement to check that no new viewports are created.

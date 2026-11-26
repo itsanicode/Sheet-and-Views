@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RevitYear Condition="'$(RevitYear)' == ''">2026</RevitYear>
+    <TargetFramework Condition="'$(RevitYear)' == '2024'">net48</TargetFramework>
+    <TargetFramework Condition="'$(RevitYear)' != '2024'">net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <OutputPath>bin/$(RevitYear)/</OutputPath>
+    <ApiVersion Condition="'$(RevitYear)' == '2024'">2024.0.0</ApiVersion>
+    <ApiVersion Condition="'$(RevitYear)' == '2025'">2025.0.2</ApiVersion>
+    <ApiVersion Condition="'$(RevitYear)' == '2026'">2026.0.4</ApiVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(ApiVersion)" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(ApiVersion)" IncludeAssets="compile" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
