@@ -64,15 +64,24 @@ namespace RevitAreaBatch
                 field.TextChanged += (_, __) => InvalidatePreview();
         }
 
+        private bool SyncTitles => Mode.SelectedIndex == 3;
         private bool RenumberSheets => Mode.SelectedIndex == 2;
-        private Operation CurrentOperation => Mode.SelectedIndex == 1 ? Operation.RenameViews : Operation.RenameSheets;
+        private Operation CurrentOperation => SyncTitles ? Operation.SyncPlanTitles
+            : Mode.SelectedIndex == 1 ? Operation.RenameViews : Operation.RenameSheets;
 
         private void RefreshItems()
         {
-            CurrentColumn.Header = RenumberSheets ? "Current sheet" : "Current name";
-            ProposedColumn.Header = RenumberSheets ? "New sheet number" : "New name";
+            CurrentColumn.Header = SyncTitles ? "Current Title on Sheet" : RenumberSheets ? "Current sheet" : "Current name";
+            ProposedColumn.Header = SyncTitles ? "New title (View Name)" : RenumberSheets ? "New sheet number" : "New name";
+            foreach (var field in new[] { PrefixText, SuffixText, ReplaceText, WithText })
+                field.IsEnabled = !SyncTitles;
+            ModeHint.Text = SyncTitles
+                ? "Copy the exact View Name into Title on Sheet for the selected plans."
+                : "Replace is case-sensitive and runs before Prefix and Suffix. Leave With empty to remove the matched text.";
             string filter = Search.Text.Trim();
-            var items = CurrentOperation == Operation.RenameSheets ? sheets : views;
+            IEnumerable<RenameItem> items = CurrentOperation == Operation.RenameSheets ? sheets : views;
+            if (SyncTitles)
+                items = views.Where(item => item.View is ViewPlan);
             ItemsToRename.ItemsSource = items.Where(item => item.Label.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
             InvalidatePreview();
         }
@@ -82,7 +91,8 @@ namespace RevitAreaBatch
             changes = null;
             Results.ItemsSource = null;
             ApplyButton.IsEnabled = false;
-            StatusText.Text = RenumberSheets ? "Select sheets and preview the new numbers." : "Select items and preview the new names.";
+            StatusText.Text = SyncTitles ? "Select plans and preview their titles."
+                : RenumberSheets ? "Select sheets and preview the new numbers." : "Select items and preview the new names.";
         }
 
         private void ClearClick(object sender, RoutedEventArgs args)
@@ -97,6 +107,12 @@ namespace RevitAreaBatch
         private void PreviewClick(object sender, RoutedEventArgs args)
         {
             InvalidatePreview();
+            if (SyncTitles)
+            {
+                PreviewTitles();
+                return;
+            }
+
             if (ReplaceText.Text.Length == 0 && WithText.Text.Length > 0)
             {
                 StatusText.Text = "Enter the text to replace.";
@@ -142,6 +158,35 @@ namespace RevitAreaBatch
                 : preview.Count > 0 ? $"The selected {field} would stay the same." : "Select at least one sheet or view.";
         }
 
+        private void PreviewTitles()
+        {
+            var rows = new List<BatchRow>();
+            var preview = new List<PreviewItem>();
+            foreach (RenameItem item in ItemsToRename.SelectedItems)
+            {
+                var plan = item.View;
+                var parameter = Batch.GetTitleOnSheet(plan);
+                string existing = parameter?.AsString();
+                string status;
+                if (existing == plan.Name)
+                    status = "Already matches";
+                else if (parameter == null || parameter.IsReadOnly)
+                    status = "Locked or unavailable";
+                else
+                {
+                    status = "Ready";
+                    rows.Add(new BatchRow { Existing = plan.Name, View = plan, NeedsTitleUpdate = true });
+                }
+                preview.Add(new PreviewItem { Current = existing ?? "", Proposed = plan.Name, Status = status });
+            }
+
+            Results.ItemsSource = preview;
+            changes = rows.Count > 0 ? rows : null;
+            ApplyButton.IsEnabled = changes != null;
+            StatusText.Text = preview.Count == 0 ? "Select at least one plan."
+                : $"{rows.Count} of {preview.Count} selected titles ready to update.";
+        }
+
         private void ApplyClick(object sender, RoutedEventArgs args)
         {
             if (changes == null)
@@ -149,7 +194,8 @@ namespace RevitAreaBatch
             try
             {
                 int count = batch.Apply(CurrentOperation, changes, null, null, default, default, null);
-                string summary = RenumberSheets ? $"Renumbered {count} sheet(s)." : $"Renamed {count} item(s).";
+                string summary = SyncTitles ? $"Updated {count} Title on Sheet value(s)."
+                    : RenumberSheets ? $"Renumbered {count} sheet(s)." : $"Renamed {count} item(s).";
                 MessageBox.Show(this, summary, "Bulk Rename", MessageBoxButton.OK, MessageBoxImage.Information);
                 Close();
             }

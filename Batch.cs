@@ -6,7 +6,7 @@ using Autodesk.Revit.DB;
 
 namespace RevitAreaBatch
 {
-    internal enum Operation { CreateViews, CreateSheets, PlaceViews, RenameViews, RenameSheets }
+    internal enum Operation { CreateViews, CreateSheets, PlaceViews, RenameViews, RenameSheets, SyncPlanTitles }
 
     internal sealed class ScopeChoice
     {
@@ -209,7 +209,7 @@ namespace RevitAreaBatch
                     (operation == Operation.PlaceViews || operation == Operation.RenameViews))
                 {
                     string title = operation == Operation.PlaceViews ? row.View.Name : row.ViewName;
-                    var parameter = row.View.get_Parameter(BuiltInParameter.VIEW_DESCRIPTION);
+                    var parameter = GetTitleOnSheet(row.View);
                     row.NeedsTitleUpdate = parameter?.AsString() != title;
                     if (row.NeedsTitleUpdate && (parameter == null || parameter.IsReadOnly))
                         issue = "Title on Sheet is locked or unavailable.";
@@ -249,7 +249,8 @@ namespace RevitAreaBatch
         internal int Apply(Operation operation, IList<BatchRow> rows, ViewPlan sourceView, ViewSheet sourceSheet,
             ViewDuplicateOption viewOption, SheetDuplicateOption sheetOption, Viewport reference)
         {
-            var changes = rows.Where(r => !r.AlreadyPlaced || r.NeedsTitleUpdate).ToList();
+            var changes = rows.Where(r => operation == Operation.SyncPlanTitles
+                ? r.NeedsTitleUpdate : !r.AlreadyPlaced || r.NeedsTitleUpdate).ToList();
             if (changes.Count == 0)
                 return 0;
 
@@ -261,6 +262,7 @@ namespace RevitAreaBatch
                 transaction.SetFailureHandlingOptions(transaction.GetFailureHandlingOptions()
                     .SetFailuresPreprocessor(failures).SetClearAfterRollback(true));
                 BatchRow current = null;
+                var titleRows = new List<BatchRow>();
                 try
                 {
                     // Temporary names and numbers let selected rows exchange values.
@@ -288,7 +290,8 @@ namespace RevitAreaBatch
                             case Operation.CreateViews:
                                 var plan = (ViewPlan)document.GetElement(sourceView.Duplicate(viewOption));
                                 plan.Name = row.ViewName;
-                                MatchTitleToName(plan);
+                                row.View = plan;
+                                titleRows.Add(row);
                                 if (row.ScopeId != null && row.ScopeId != ElementId.InvalidElementId)
                                     SetScope(plan, row.ScopeId);
                                 break;
@@ -298,15 +301,18 @@ namespace RevitAreaBatch
                                 sheet.SheetNumber = row.SheetNumber;
                                 break;
                             case Operation.PlaceViews:
-                                MatchTitleToName(row.View);
                                 if (!row.AlreadyPlaced)
                                     Place(row, reference);
+                                titleRows.Add(row);
                                 break;
                             case Operation.RenameViews:
                                 if (row.View.Name != row.ViewName)
                                     row.View.Name = row.ViewName;
-                                if (row.View is ViewPlan renamedPlan)
-                                    MatchTitleToName(renamedPlan);
+                                if (row.View is ViewPlan)
+                                    titleRows.Add(row);
+                                break;
+                            case Operation.SyncPlanTitles:
+                                titleRows.Add(row);
                                 break;
                             case Operation.RenameSheets:
                                 if (row.Sheet.SheetNumber != row.SheetNumber)
@@ -316,6 +322,24 @@ namespace RevitAreaBatch
                                 break;
                         }
                     }
+                    if (titleRows.Count > 0)
+                    {
+                        document.Regenerate();
+                        foreach (var row in titleRows)
+                        {
+                            current = row;
+                            MatchTitleToName(row.View);
+                        }
+
+                        document.Regenerate();
+                        foreach (var row in titleRows)
+                        {
+                            current = row;
+                            if (GetTitleOnSheet(row.View)?.AsString() != row.View.Name)
+                                throw new InvalidOperationException($"Revit did not retain Title on Sheet for '{row.View.Name}'.");
+                        }
+                    }
+
                     current = null;
                     if (transaction.Commit() != TransactionStatus.Committed)
                         throw new InvalidOperationException(failures.Message ?? "Revit did not commit the changes.");
@@ -332,9 +356,12 @@ namespace RevitAreaBatch
             return changes.Count;
         }
 
+        internal static Parameter GetTitleOnSheet(View view) =>
+            view.get_Parameter(BuiltInParameter.VIEW_DESCRIPTION);
+
         private static void MatchTitleToName(View plan)
         {
-            var parameter = plan.get_Parameter(BuiltInParameter.VIEW_DESCRIPTION);
+            var parameter = GetTitleOnSheet(plan);
             if (parameter?.AsString() == plan.Name)
                 return;
             if (parameter == null || parameter.IsReadOnly || !parameter.Set(plan.Name))

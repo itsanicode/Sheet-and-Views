@@ -64,6 +64,9 @@ With field deletes the matched text. Clear resets the four edit fields.
 Sheet name and sheet number edits affect only the selected field. Renamed
 plans keep Title on Sheet in sync. Review duplicate view names, duplicate
 sheet numbers, and invalid values in the preview before applying.
+For existing plans, choose Title on Sheet in Bulk Rename to copy the exact
+View Name into that property. No sheet matching is required. The preview
+shows the current title, proposed title, and any locked values.
 
 ALIGN VIEWPORTS TO GUIDE GRID
 1. Open the sheet (for example, M-102C) and choose Add-Ins > Area Batch >

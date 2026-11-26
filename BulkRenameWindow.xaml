@@ -21,7 +21,7 @@
         </DockPanel>
         <Grid Grid.Row="1" Margin="0,0,0,9">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="130"/>
+                <ColumnDefinition Width="175"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
@@ -33,6 +33,7 @@
                     <ComboBoxItem Content="Sheet names"/>
                     <ComboBoxItem Content="View names"/>
                     <ComboBoxItem Content="Sheet numbers"/>
+                    <ComboBoxItem Content="Title on Sheet"/>
                 </ComboBox>
             </StackPanel>
             <StackPanel Grid.Column="1" Margin="0,0,10,0">
@@ -52,7 +53,7 @@
                 <TextBox x:Name="WithText" Padding="5,4"/>
             </StackPanel>
         </Grid>
-        <TextBlock Grid.Row="2" Margin="0,0,0,10" Foreground="#425873" TextWrapping="Wrap"
+        <TextBlock x:Name="ModeHint" Grid.Row="2" Margin="0,0,0,10" Foreground="#425873" TextWrapping="Wrap"
                    Text="Replace is case-sensitive and runs before Prefix and Suffix. Leave With empty to remove the matched text."/>
         <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
