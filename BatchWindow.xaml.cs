@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -45,7 +46,10 @@ namespace RevitAreaBatch
             CenterOnSheet.Checked += (_, __) => UpdatePlacementControls();
             CenterOnSheet.Unchecked += (_, __) => UpdatePlacementControls();
             DuplicateMode.SelectionChanged += (_, __) => InvalidatePreview();
-            foreach (var text in new[] { Areas, LevelText, ExistingPattern, ViewPattern, NumberPattern, NamePattern, ScopePattern })
+            UseCopyCount.Checked += (_, __) => UpdateQuantityMode();
+            UseCopyCount.Unchecked += (_, __) => UpdateQuantityMode();
+            foreach (var text in new[] { Areas, CopyCount, LevelText, ExistingPattern, ViewPattern,
+                NumberPattern, NamePattern, CopyNumberPattern, CopyNamePattern, ScopePattern })
                 text.TextChanged += (_, __) => InvalidatePreview();
         }
 
@@ -201,8 +205,8 @@ namespace RevitAreaBatch
             DuplicatePanel.Visibility = Visible(newViews || newSheets);
             ExistingPanel.Visibility = ExistingColumn.Visibility = Visible(renameViews || renameSheets);
             ViewPanel.Visibility = ViewColumn.Visibility = Visible(newViews || place || renameViews);
-            NumberPanel.Visibility = NumberColumn.Visibility = Visible(newSheets || place || renameSheets);
-            NamePanel.Visibility = NameColumn.Visibility = Visible(newSheets || renameSheets);
+            NumberColumn.Visibility = Visible(newSheets || place || renameSheets);
+            NameColumn.Visibility = Visible(newSheets || renameSheets);
             ScopePanel.Visibility = ScopeColumn.Visibility = Visible(newViews);
             ExistingLabel.Content = renameSheets ? "Current sheet number pattern" : "Current plan name pattern";
             ViewLabel.Content = place ? "Plan name to match" : "New plan name pattern";
@@ -218,10 +222,43 @@ namespace RevitAreaBatch
             if (newSheets)
                 SetupChoices(DuplicateMode, new[]
                 {
-                    new Choice<SheetDuplicateOption>(SheetDuplicateOption.DuplicateEmptySheet, "Empty sheet"),
-                    new Choice<SheetDuplicateOption>(SheetDuplicateOption.DuplicateSheetWithDetailing, "Sheet with detailing")
+                    new Choice<SheetDuplicateOption>(SheetDuplicateOption.DuplicateEmptySheet, "Duplicate empty sheet"),
+                    new Choice<SheetDuplicateOption>(SheetDuplicateOption.DuplicateSheetWithDetailing, "Duplicate with sheet detailing"),
+                    new Choice<SheetDuplicateOption>(SheetDuplicateOption.DuplicateSheetWithViewsOnly, "Duplicate with views · without view detailing"),
+                    new Choice<SheetDuplicateOption>(SheetDuplicateOption.DuplicateSheetWithViewsAndDetailing, "Duplicate with views · with view detailing"),
+                    new Choice<SheetDuplicateOption>(SheetDuplicateOption.DuplicateSheetWithViewsAsDependent, "Duplicate with views · as dependent")
                 });
+            UpdateQuantityMode();
+        }
+
+        private bool DuplicateByCount => CurrentOperation == Operation.CreateSheets && UseCopyCount.IsChecked == true;
+
+        private void UpdateQuantityMode()
+        {
+            var operation = CurrentOperation;
+            bool byCount = DuplicateByCount;
+            UseCopyCount.Visibility = Visible(operation == Operation.CreateSheets);
+            AreaPanel.Visibility = Visible(!byCount);
+            CopyCountPanel.Visibility = CopyPatternsPanel.Visibility = Visible(byCount);
+            NumberPanel.Visibility = Visible(!byCount &&
+                (operation == Operation.CreateSheets || operation == Operation.PlaceViews || operation == Operation.RenameSheets));
+            NamePanel.Visibility = Visible(!byCount &&
+                (operation == Operation.CreateSheets || operation == Operation.RenameSheets));
+            AreaColumn.Header = byCount ? "Copy" : "Area";
+            PatternHint.Text = byCount
+                ? "Pattern fields: {Copy}, {Level}, {ViewName}, {SheetNumber}, {SheetName}"
+                : "Pattern fields: {Area}, {Level}, {ViewName}, {SheetNumber}, {SheetName}, {Current}";
             InvalidatePreview();
+        }
+
+        private IEnumerable<string> GetRowKeys()
+        {
+            if (!DuplicateByCount)
+                return Naming.ParseAreas(Areas.Text);
+            if (!int.TryParse(CopyCount.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int count) ||
+                count < 1 || count > Naming.MaxBatchSize)
+                throw new ArgumentException($"Enter a whole number from 1 to {Naming.MaxBatchSize} for the number of copies.");
+            return Enumerable.Range(1, count).Select(index => index.ToString(CultureInfo.InvariantCulture));
         }
 
         private static Visibility Visible(bool show) => show ? Visibility.Visible : Visibility.Collapsed;
@@ -248,7 +285,7 @@ namespace RevitAreaBatch
                     throw new ArgumentException("Select a source or reference sheet.");
                 if (operation == Operation.PlaceViews && !UseSheetCenter && Reference == null)
                     throw new ArgumentException("Choose a reference viewport on a sheet with a placed view, or use sheet-center placement.");
-                var preview = Naming.ParseAreas(Areas.Text).Select(CreateRow).ToList();
+                var preview = GetRowKeys().Select(CreateRow).ToList();
                 rows = preview;
                 ValidateRows();
                 PreviewGrid.ItemsSource = rows;
@@ -266,7 +303,7 @@ namespace RevitAreaBatch
             var operation = CurrentOperation;
             var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                ["Area"] = area,
+                [DuplicateByCount ? "Copy" : "Area"] = area,
                 ["Level"] = LevelText.Text.Trim(),
                 ["ViewName"] = Plan?.Name,
                 ["SheetNumber"] = Sheet?.SheetNumber,
@@ -281,9 +318,9 @@ namespace RevitAreaBatch
             if (operation == Operation.CreateViews || operation == Operation.PlaceViews || operation == Operation.RenameViews)
                 row.ViewName = Naming.Expand(ViewPattern.Text, values);
             if (operation == Operation.CreateSheets || operation == Operation.PlaceViews || operation == Operation.RenameSheets)
-                row.SheetNumber = Naming.Expand(NumberPattern.Text, values);
+                row.SheetNumber = Naming.Expand(DuplicateByCount ? CopyNumberPattern.Text : NumberPattern.Text, values);
             if (operation == Operation.CreateSheets || operation == Operation.RenameSheets)
-                row.SheetName = Naming.Expand(NamePattern.Text, values);
+                row.SheetName = Naming.Expand(DuplicateByCount ? CopyNamePattern.Text : NamePattern.Text, values);
             if (operation == Operation.CreateViews && !string.IsNullOrWhiteSpace(ScopePattern.Text))
             {
                 string scope = Naming.Expand(ScopePattern.Text, values);

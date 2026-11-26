@@ -52,8 +52,15 @@
                 <StackPanel Grid.Column="0">
                     <Label Style="{StaticResource FieldLabel}" Target="{Binding ElementName=Mode}">Operation</Label>
                     <ComboBox x:Name="Mode"/>
-                    <Label Margin="0,8,0,0" Style="{StaticResource FieldLabel}" Target="{Binding ElementName=Areas}">Areas</Label>
-                    <TextBox x:Name="Areas" Text="A-N" AutomationProperties.HelpText="Enter an alphabetic range or a comma-separated list."/>
+                    <CheckBox x:Name="UseCopyCount" Margin="0,8,0,0" Content="Duplicate by count"/>
+                    <StackPanel x:Name="AreaPanel">
+                        <Label Margin="0,8,0,0" Style="{StaticResource FieldLabel}" Target="{Binding ElementName=Areas}">Areas</Label>
+                        <TextBox x:Name="Areas" Text="A-N" AutomationProperties.HelpText="Enter an alphabetic range or a comma-separated list."/>
+                    </StackPanel>
+                    <StackPanel x:Name="CopyCountPanel">
+                        <Label Margin="0,8,0,0" Style="{StaticResource FieldLabel}" Target="{Binding ElementName=CopyCount}">Number of copies</Label>
+                        <TextBox x:Name="CopyCount" Text="1"/>
+                    </StackPanel>
                     <StackPanel x:Name="PlanPanel" Margin="0,8,0,0">
                         <Label Style="{StaticResource FieldLabel}" Target="{Binding ElementName=SourcePlan}">Source plan</Label>
                         <ComboBox x:Name="SourcePlan" IsEditable="True" TextSearch.TextPath="Label"/>
@@ -94,11 +101,17 @@
                         <Label Style="{StaticResource FieldLabel}" Target="{Binding ElementName=NamePattern}">New sheet name pattern</Label>
                         <TextBox x:Name="NamePattern" Text="{}{SheetName} AREA {Area}"/>
                     </StackPanel>
+                    <StackPanel x:Name="CopyPatternsPanel" Margin="0,8,0,0">
+                        <Label Style="{StaticResource FieldLabel}" Target="{Binding ElementName=CopyNumberPattern}">New sheet number pattern</Label>
+                        <TextBox x:Name="CopyNumberPattern" Text="{}{SheetNumber}-{Copy}"/>
+                        <Label Margin="0,8,0,0" Style="{StaticResource FieldLabel}" Target="{Binding ElementName=CopyNamePattern}">New sheet name pattern</Label>
+                        <TextBox x:Name="CopyNamePattern" Text="{}{SheetName} - COPY {Copy}"/>
+                    </StackPanel>
                     <StackPanel x:Name="ScopePanel" Margin="0,8,0,0">
                         <Label Style="{StaticResource FieldLabel}" Target="{Binding ElementName=ScopePattern}">Existing scope box name pattern (optional)</Label>
                         <TextBox x:Name="ScopePattern"/>
                     </StackPanel>
-                    <TextBlock Margin="0,9,0,0" TextWrapping="Wrap" Foreground="#425873"
+                    <TextBlock x:Name="PatternHint" Margin="0,9,0,0" TextWrapping="Wrap" Foreground="#425873"
                                Text="Pattern fields: {Area}, {Level}, {ViewName}, {SheetNumber}, {SheetName}, {Current}"/>
                 </StackPanel>
             </Grid>
@@ -109,7 +122,7 @@
                   HorizontalGridLinesBrush="#E0E7F0" SelectionMode="Single" EnableRowVirtualization="True"
                   AutomationProperties.Name="Batch preview">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Area" Binding="{Binding Area}" IsReadOnly="True" Width="65"/>
+                <DataGridTextColumn x:Name="AreaColumn" Header="Area" Binding="{Binding Area}" IsReadOnly="True" Width="65"/>
                 <DataGridTextColumn x:Name="ExistingColumn" Header="Existing" Binding="{Binding Existing}" Width="*"/>
                 <DataGridTextColumn x:Name="ViewColumn" Header="View name" Binding="{Binding ViewName}" Width="*"/>
                 <DataGridTextColumn x:Name="NumberColumn" Header="Sheet number" Binding="{Binding SheetNumber}" Width="130"/>

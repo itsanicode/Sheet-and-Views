@@ -36,6 +36,7 @@ namespace RevitAreaBatch
 
     internal static class Naming
     {
+        internal const int MaxBatchSize = 250;
         private static readonly Regex Token = new Regex(@"\{([^{}]+)\}");
 
         internal static List<string> ParseAreas(string text)
@@ -60,8 +61,8 @@ namespace RevitAreaBatch
                     areas.Add(area.ToString());
             }
 
-            if (areas.Count == 0 || areas.Count > 250)
-                throw new ArgumentException("Enter between 1 and 250 areas.");
+            if (areas.Count == 0 || areas.Count > MaxBatchSize)
+                throw new ArgumentException($"Enter between 1 and {MaxBatchSize} areas.");
             if (areas.Distinct(StringComparer.OrdinalIgnoreCase).Count() != areas.Count)
                 throw new ArgumentException("Each area must appear only once.");
             return areas;

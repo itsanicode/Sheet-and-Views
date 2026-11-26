@@ -54,6 +54,15 @@ sheet are flagged.
 Each successfully applied batch is a single Revit undo step. If a row fails
 during a write, Revit rolls back the batch.
 
+DUPLICATE SHEETS BY COUNT
+Open Area Batch > Create sheets and pick the source sheet. Enable Duplicate
+by count and enter 1 to 250 copies. Select Empty sheet, Sheet detailing, or
+one of the With views options (without view detailing, with view detailing,
+or as dependent). Revit controls whether the source supports the selected
+duplication option. The default number pattern {SheetNumber}-{Copy} yields
+P-100-1, P-100-2, and so on. Review or edit the rows in Preview, then Apply.
+Turn off Duplicate by count to generate sheets by area.
+
 BULK RENAME
 Open Add-Ins > Area Batch > Bulk Rename. Choose Sheet names, View names, or
 Sheet numbers, use the filter to find items, and select rows with Ctrl or Shift. Fill in Prefix,
