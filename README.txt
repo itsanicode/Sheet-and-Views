@@ -83,6 +83,17 @@ The tool supports host grids and visible grids in directly linked models.
 Unpin a viewport before alignment. Split crop regions are unsupported.
 Alignment checks the final sheet-space position and uses one undo step.
 
+MATCH VIEW RANGE
+Open Add-Ins > Area Batch > Match View Range. Choose a reference floor,
+structural, or reflected ceiling plan. The preview lists other plans on
+the same associated Revit level. Select targets and click Apply. The
+command copies level references and offsets for Top, Cut Plane, Bottom,
+and View Depth in one undo step.
+
+The preview flags templates that control View Range, ranges Revit rejects,
+and ranges shared between a primary view and its dependent views. These
+targets are skipped so the batch affects only the selected plans.
+
 BUILD FROM SOURCE
 Requires the .NET 8 SDK and NSIS 3 with Unicode support. From this folder:
 

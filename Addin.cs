@@ -28,6 +28,11 @@ namespace RevitAreaBatch
                 typeof(OpenBulkRename).FullName));
             SetButtonImages(rename, "AreaBatch");
             rename.ToolTip = "Add prefixes or suffixes and replace text in selected sheet names, sheet numbers, or view names.";
+            var matchRange = (PushButton)panel.AddItem(new PushButtonData(
+                "MatchViewRange", "Match View\nRange", Assembly.GetExecutingAssembly().Location,
+                typeof(OpenMatchViewRange).FullName));
+            SetButtonImages(matchRange, "AreaBatch");
+            matchRange.ToolTip = "Copy a reference plan's view range to selected plans on the same level.";
             return Result.Succeeded;
         }
 

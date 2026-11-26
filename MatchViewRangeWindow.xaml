@@ -1,0 +1,46 @@
+<Window x:Class="RevitAreaBatch.MatchViewRangeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Icon="Assets/AreaBatch32.png" Title="Match View Range" Width="790" Height="575"
+        MinWidth="560" MinHeight="420" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        FontFamily="Segoe UI" FontSize="13" Background="#F3F6FA" Foreground="#17263C">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,12">
+            <Image Source="Assets/AreaBatch64.png" Width="40" Height="40" Margin="0,0,10,0" DockPanel.Dock="Left"/>
+            <StackPanel>
+                <TextBlock Text="Match View Range" FontSize="24" FontWeight="SemiBold"/>
+                <TextBlock Text="-By Aniket Kesari" Foreground="#425873"/>
+            </StackPanel>
+        </DockPanel>
+        <StackPanel Grid.Row="1" Margin="0,0,0,10">
+            <Label Target="{Binding ElementName=ReferencePlan}" Padding="0,0,0,4">Reference plan</Label>
+            <ComboBox x:Name="ReferencePlan" Padding="6,4" DisplayMemberPath="Label" TextSearch.TextPath="Label"/>
+        </StackPanel>
+        <DockPanel Grid.Row="2" Margin="0,0,0,6">
+            <Button DockPanel.Dock="Right" Content="Select _all ready" Padding="10,3" Click="SelectReady"/>
+            <TextBlock x:Name="TargetHint" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="#425873"/>
+        </DockPanel>
+        <DataGrid x:Name="TargetPlans" Grid.Row="3" AutoGenerateColumns="False" IsReadOnly="True"
+                  CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Extended" SelectionUnit="FullRow"
+                  RowHeaderWidth="0" AlternatingRowBackground="#F3F6FA" AutomationProperties.Name="Same-level target plans">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Plan" Binding="{Binding Name}" Width="2*"/>
+                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="3*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+        <DockPanel Grid.Row="4" Margin="0,10,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="ApplyButton" Content="_Apply" Padding="14,6" Margin="8,0,0,0" Click="ApplyClick" IsEnabled="False"/>
+                <Button Content="_Close" Padding="14,6" Margin="8,0,0,0" IsCancel="True"/>
+            </StackPanel>
+            <TextBlock x:Name="StatusText" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+        </DockPanel>
+    </Grid>
+</Window>
