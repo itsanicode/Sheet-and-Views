@@ -1,0 +1,71 @@
+<Window x:Class="RevitAreaBatch.PlaceFromReferenceWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Icon="Assets/AreaBatch32.png" Title="Place Plans from Reference"
+        Width="930" Height="755" MinWidth="680" MinHeight="530"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        FontFamily="Segoe UI" FontSize="13" Background="#F3F6FA" Foreground="#17263C">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,10">
+            <Image Source="Assets/AreaBatch64.png" Width="40" Height="40" Margin="0,0,10,0" DockPanel.Dock="Left"/>
+            <StackPanel>
+                <TextBlock Text="Place Plans from Reference" FontSize="24" FontWeight="SemiBold"/>
+                <TextBlock Text="-By Aniket Kesari" Foreground="#425873"/>
+            </StackPanel>
+        </DockPanel>
+        <StackPanel Grid.Row="1" Margin="0,0,0,10">
+            <TextBlock x:Name="ReferenceSheetLabel" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <Label Target="{Binding ElementName=ReferenceViewport}" Padding="0,5,0,4">Reference viewport</Label>
+            <ComboBox x:Name="ReferenceViewport" DisplayMemberPath="Label" Padding="6,4"/>
+            <TextBlock Margin="0,6,0,0" Foreground="#425873" TextWrapping="Wrap"
+                       Text="Filter first, then use Ctrl or Shift to select multiple items in each list. Sheet names must contain the plan name in the same word order."/>
+        </StackPanel>
+        <Grid Grid.Row="2" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,5">
+                    <Label Target="{Binding ElementName=PlanFilter}" Padding="0,0,0,4">Filter target plans</Label>
+                    <TextBox x:Name="PlanFilter" Padding="5,4"/>
+                </StackPanel>
+                <ListBox x:Name="Plans" DisplayMemberPath="Label" SelectionMode="Extended" AutomationProperties.Name="Target plans"/>
+            </DockPanel>
+            <DockPanel Grid.Column="2">
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,5">
+                    <Label Target="{Binding ElementName=SheetFilter}" Padding="0,0,0,4">Filter target sheets by number or name</Label>
+                    <TextBox x:Name="SheetFilter" Padding="5,4"/>
+                </StackPanel>
+                <ListBox x:Name="Sheets" DisplayMemberPath="Label" SelectionMode="Extended" AutomationProperties.Name="Target sheets"/>
+            </DockPanel>
+        </Grid>
+        <DockPanel Grid.Row="3">
+            <TextBlock DockPanel.Dock="Top" Text="Placement preview" FontWeight="SemiBold" Margin="0,0,0,5"/>
+            <DataGrid x:Name="Results" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                      RowHeaderWidth="0" AlternatingRowBackground="#F3F6FA" AutomationProperties.Name="Placement preview">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Plan" Binding="{Binding ViewName}" Width="*"/>
+                    <DataGridTextColumn Header="Target sheet" Binding="{Binding SheetLabel}" Width="2*"/>
+                    <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+        <DockPanel Grid.Row="4" Margin="0,10,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="_Preview" Padding="15,6" Margin="6,0,0,0" Click="PreviewClick"/>
+                <Button x:Name="ApplyButton" Content="_Apply" Padding="15,6" Margin="6,0,0,0" Click="ApplyClick" IsEnabled="False"/>
+                <Button Content="_Close" Padding="15,6" Margin="6,0,0,0" IsCancel="True"/>
+            </StackPanel>
+            <TextBlock x:Name="StatusText" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+        </DockPanel>
+    </Grid>
+</Window>

@@ -26,6 +26,7 @@ namespace RevitAreaBatch
         public string Status { get; set; }
         internal string ScopePattern { get; set; }
         internal ElementId SourceId { get; set; }
+        internal ElementId TargetSheetId { get; set; }
         internal bool KeepSheetName { get; set; }
         internal View View { get; set; }
         internal ViewSheet Sheet { get; set; }
@@ -185,8 +186,8 @@ namespace RevitAreaBatch
                     issue = "Sheet number already in use.";
                 else if (operation == Operation.PlaceViews)
                 {
-                    row.View = FindPlan(row.ViewName);
-                    row.Sheet = FindSheet(row.SheetNumber);
+                    row.View = row.SourceId == null ? FindPlan(row.ViewName) : document.GetElement(row.SourceId) as ViewPlan;
+                    row.Sheet = row.TargetSheetId == null ? FindSheet(row.SheetNumber) : document.GetElement(row.TargetSheetId) as ViewSheet;
                     if (row.View == null)
                         issue = "Matching plan not found or ambiguous.";
                     else if (row.Sheet == null || row.Sheet.IsPlaceholder)

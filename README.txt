@@ -68,23 +68,18 @@ For existing plans, choose Title on Sheet in Bulk Rename to copy the exact
 View Name into that property. No sheet matching is required. The preview
 shows the current title, proposed title, and any locked values.
 
-ALIGN VIEWPORTS TO GUIDE GRID
-1. Open the sheet (for example, M-102C) and choose Add-Ins > Area Batch >
-   Align to Guide Grid.
-2. Select an existing project guide grid and one or more plan viewports.
-   To use a known pair, enter the vertical and horizontal grid names (for
-   example, 10 and A). Blank names use the leftmost vertical and topmost
-   horizontal straight model grids whose intersection falls inside the crop.
-3. Click Align. If Revit does not expose a unique guide-grid crossing, use
-   Revit's intersection snap on the desired crossing. Verify the snap before
-   clicking or press Esc to cancel. If Revit reports that the sheet's guide
-   grid assignment is read-only, assign the grid in the sheet properties.
-   The command moves each selected viewport so its model-grid intersection
-   lands at the same sheet point. This can overlap selected viewports.
+PLACE PLANS FROM REFERENCE
+Place one plan on a sheet at the desired position. Open that sheet and
+choose Add-Ins > Area Batch > Place from Reference. Choose the sample
+viewport, then select the target plans and sheets. Preview the matches
+before applying. Matching ignores case and treats spaces and punctuation as separators. The
+whole plan name must appear in order as complete words in the sheet name.
 
-The tool supports host grids and visible grids in directly linked models.
-Unpin a viewport before alignment. Split crop regions are unsupported.
-Alignment checks the final sheet-space position and uses one undo step.
+For example, LEVEL 1 - AREA A matches PLUMBING PLAN - LEVEL 1 AREA A
+on P-101A. A plan must match exactly one selected sheet, and each selected
+sheet must match exactly one selected plan. The preview flags conflicts.
+Placement copies the reference viewport's center, type, and rotation.
+Different crop sizes can still produce different viewport outlines.
 
 MATCH VIEW RANGE
 Open Add-Ins > Area Batch > Match View Range. Choose a reference floor,

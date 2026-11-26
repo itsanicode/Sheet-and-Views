@@ -18,11 +18,11 @@ namespace RevitAreaBatch
                 typeof(OpenAreaBatch).FullName));
             SetButtonImages(button, "AreaBatch");
             button.ToolTip = "Create, rename, and place area plans and sheets in batches.";
-            var align = (PushButton)panel.AddItem(new PushButtonData(
-                "AlignGuideGrid", "Align to\nGuide Grid", Assembly.GetExecutingAssembly().Location,
-                typeof(AlignGuideGrid).FullName));
-            SetButtonImages(align, "GuideGrid");
-            align.ToolTip = "Align model grid intersections in plan viewports to a guide grid on the active sheet.";
+            var place = (PushButton)panel.AddItem(new PushButtonData(
+                "PlaceFromReference", "Place from\nReference", Assembly.GetExecutingAssembly().Location,
+                typeof(OpenPlaceFromReference).FullName));
+            SetButtonImages(place, "AreaBatch");
+            place.ToolTip = "Match selected plans to selected sheets by name and copy a reference viewport's placement.";
             var rename = (PushButton)panel.AddItem(new PushButtonData(
                 "BulkRename", "Bulk\nRename", Assembly.GetExecutingAssembly().Location,
                 typeof(OpenBulkRename).FullName));
